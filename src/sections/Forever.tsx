@@ -1,75 +1,106 @@
-import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { img, inr } from "../data";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { img, inr, SILKS, WOMEN, type Silk } from "../data";
+import { loadImg, make, onNear, weave, zariBand, flower } from "../lib/cloth";
 import { actions } from "../lib/scroll";
-import { useBag } from "../store";
+import { AddPill, Head, Wish } from "../components/ui";
 
-type Card = { id: string; name: string; price: number; kind: string; bg: string; zari: string; image: string; cut?: boolean; pos?: string };
-const CARDS: Card[] = [
-  { id: "f-mustard", name: "Golden Muhurtham", price: 27400, kind: "Kanjivaram", bg: "#14505c", zari: "crimson", image: "saree-hero-mustard-cut", cut: true },
-  { id: "f-rose", name: "Gulabi Organza", price: 17800, kind: "Soft Silk", bg: "#56203a", zari: "magenta", image: "saree-hero-rose-cut", cut: true },
-  { id: "f-violet", name: "Violet Brocade", price: 26200, kind: "Banarasi", bg: "#a7741a", zari: "violet", image: "saree-hero-violet-cut", cut: true },
-  { id: "f-saffron", name: "Kesari Paithani", price: 28900, kind: "Bridal", bg: "#0f4a39", zari: "emerald", image: "saree-hero-saffron-cut", cut: true },
-  { id: "f-ivory", name: "Kasavu Temple Ivory", price: 21600, kind: "Kanjivaram", bg: "#6d0f20", zari: "crimson", image: "saree-hero-ivory-cut", cut: true },
-  { id: "f-navy", name: "Neelambari Zari", price: 25400, kind: "Banarasi", bg: "#c49a5a", zari: "teal", image: "saree-hero-navy-cut", cut: true },
-  { id: "f-magenta", name: "Kanchi Rani Silk", price: 18900, kind: "Kanjivaram", bg: "#b98416", zari: "crimson", image: "saree-hero-magenta-cut", cut: true },
-  { id: "f-bridal", name: "Manjal Kalyanam", price: 42500, kind: "Bridal", bg: "#4d0814", zari: "crimson", image: "saree-bridal-temple", pos: "52% 40%" },
-];
-const FILTERS = ["All", "Kanjivaram", "Banarasi", "Bridal", "Under ₹25,000"];
+const PAIR = ["#0f7a78", "#5a1a80", "#1d6b3a", "#8e1b2c", "#24308a", "#b0650a", "#7a1450", "#0b5563", "#a8243a", "#4a2a7a"];
+const arts: Record<string, string> = {};
+function art(s: Silk, i: number) {
+  if (arts[s.id]) return arts[s.id];
+  const c = make(420, 540), g = c.getContext("2d")!;
+  g.fillStyle = PAIR[i % PAIR.length]; g.fillRect(0, 0, 420, 540);
+  g.save(); g.globalAlpha = 0.1; g.fillStyle = g.createPattern(weave(s, 160), "repeat")!; g.fillRect(0, 0, 420, 540); g.restore();
+  g.strokeStyle = "rgba(246,214,130,.55)"; g.lineWidth = 2;
+  for (const r of [70, 104, 150, 196]) { g.beginPath(); g.arc(210, 200, r, 0, 7); g.stroke(); }
+  for (let k = 0; k < 28; k++) { const a = (k / 28) * 6.283; flower(g, 210 + Math.cos(a) * 173, 200 + Math.sin(a) * 173, 16, "rgba(246,214,130,.75)"); }
+  for (let k = 0; k < 18; k++) { const a = (k / 18) * 6.283; g.beginPath(); g.ellipse(210 + Math.cos(a) * 126, 200 + Math.sin(a) * 126, 24, 9, a, 0, 7); g.stroke(); }
+  zariBand(g, s, 0, 372, 420, 70);
+  return (arts[s.id] = c.toDataURL("image/webp", 0.85));
+}
+
+const KINDS = ["All", "Kanjivaram", "Banarasi", "Paithani", "Soft silk"];
+const PRICES: [string, (p: number) => boolean][] = [["Any price", () => true], ["Under ₹20,000", (p) => p < 20000], ["₹20,000 to ₹25,000", (p) => p >= 20000 && p <= 25000], ["Above ₹25,000", (p) => p > 25000]];
+const TONES = ["Any colour", ...new Set(SILKS.map((s) => s.tone))];
 
 export default function Forever() {
-  const [filter, setFilter] = useState("All");
-  const [at, setAt] = useState(0);
-  const hold = useRef(false), drag = useRef<number | null>(null);
-  const root = useRef<HTMLElement>(null);
-  const { add, notify } = useBag();
-  const list = CARDS.filter((c) => filter === "All" || c.kind === filter || (filter.startsWith("Under") && c.price < 25000));
-  const n = list.length;
-  const step = (d: number) => setAt((v) => (v + d + n * 10) % n);
+  const [kind, setKind] = useState("All"), [tone, setTone] = useState(TONES[0]), [price, setPrice] = useState(0);
+  const [near, setNear] = useState(false);
+  const fits = (k: string, t: string, p: number) => SILKS.filter((s) => (k === "All" || s.kind === k) && (t === TONES[0] || s.tone === t) && PRICES[p][1](s.price));
+  const list = fits(kind, tone, price);
+  const root = useRef<HTMLElement>(null), track = useRef<HTMLDivElement>(null);
+  const m = useRef({ pos: 0, to: 0, x: null as number | null, start: 0, moved: 0, rise: 0, idle: 0 });
+  const len = useRef(list.length); len.current = list.length;
+
+  const step = useCallback((d: number) => { const o = m.current; o.to = Math.round(o.to) + d; o.idle = performance.now(); }, []);
+  useEffect(() => onNear(root.current!, () => { Promise.all(SILKS.map((s) => loadImg(s.zari))).then(() => setNear(true)); }), []);
+  useEffect(() => { const o = m.current; o.pos = o.to = 0; o.rise = 0; }, [kind, tone, price, near]);
   useEffect(() => {
-    const id = window.setInterval(() => {
-      const r = root.current!.getBoundingClientRect();
-      if (!hold.current && r.top < innerHeight * 0.6 && r.bottom > innerHeight * 0.4) setAt((v) => v + 1);
-    }, 2200);
-    actions.foreverReset = () => { setFilter("All"); setAt(0); };
-    return () => window.clearInterval(id);
-  }, []);
+    actions.forever = (d = 1) => step(d);
+    let raf = 0, on = false, last = 0;
+    const io = new IntersectionObserver((e) => (on = e[e.length - 1].isIntersecting), { threshold: 0.2 }); io.observe(root.current!);
+    const loop = (ms: number) => {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (ms - last) / 1000); last = ms;
+      const t = track.current;
+      if (!on || !t || document.hidden) return;
+      const o = m.current, n = len.current;
+      if (o.x === null && n > 2 && ms - o.idle > 2800) { o.to = Math.round(o.to) + 1; o.idle = ms; }
+      if (o.x === null) o.pos += (o.to - o.pos) * Math.min(1, dt * 6);
+      o.rise = Math.min(1, o.rise + dt * 1.6);
+      const cards = t.children as HTMLCollectionOf<HTMLElement>;
+      const cw = cards[0]?.offsetWidth ?? 300, W = t.clientWidth;
+      for (let i = 0; i < n && i < cards.length; i++) {
+        const d = n > 2 ? ((((i - o.pos) % n) + n * 1.5) % n) - n / 2 : i - o.pos - (n - 1) / 2;
+        const x = W / 2 + d * cw * 1.08 - cw / 2, a = Math.abs(d);
+        const y = d * d * cw * 0.05 + (1 - o.rise) * (80 + a * 60);
+        cards[i].style.transform = `translate3d(${x}px,${y}px,0) rotate(${d * 5.5}deg) scale(${1 - Math.min(a, 2) * 0.05})`;
+        cards[i].style.opacity = String(o.rise);
+        cards[i].style.zIndex = String(50 - Math.round(a * 4));
+        cards[i].classList.toggle("mid", a < 0.5);
+      }
+    };
+    raf = requestAnimationFrame(loop);
+    return () => { cancelAnimationFrame(raf); io.disconnect(); };
+  }, [step]);
+
+  const o = m.current;
+  const up = () => { if (o.x !== null) { o.x = null; o.to = Math.round(o.pos); o.idle = performance.now(); } };
   return (
-    <section ref={root} id="forever" data-nav="light" className="screen flex h-[100svh] min-h-[660px] flex-col items-center justify-center bg-ivory pt-16">
-      <h2 className="m-0 px-4 text-center font-serif text-[clamp(40px,6vw,86px)] font-medium leading-none">Find your <em className="text-velvet">forever saree.</em></h2>
-      <div className="mt-4 flex flex-wrap justify-center gap-2 px-3">
-        {FILTERS.map((f) => (
-          <button key={f} aria-pressed={filter === f} onClick={() => { setFilter(f); setAt(0); }}
-            className={`rounded-full border px-3 py-1.5 text-[11px] font-semibold transition md:px-4 md:text-sm ${filter === f ? "border-velvet bg-velvet text-ivory" : "border-ink/15 bg-white/70"}`}>{f}</button>
-        ))}
+    <section id="forever" ref={root} className="scene light forever">
+      <Head eyebrow="All sarees" a="Find your" b="forever saree." />
+      <div className="filters">
+        <div className="chips">
+          {KINDS.map((k) => <button key={k} className={kind === k ? "on" : ""} disabled={!fits(k, tone, price).length} onClick={() => setKind(k)}>{k}</button>)}
+        </div>
+        <div className="selects">
+          <select aria-label="Colour" value={tone} onChange={(e) => setTone(e.target.value)}>{TONES.map((t) => <option key={t} disabled={!fits(kind, t, price).length}>{t}</option>)}</select>
+          <select aria-label="Price" value={price} onChange={(e) => setPrice(+e.target.value)}>{PRICES.map(([p], i) => <option key={p} value={i} disabled={!fits(kind, tone, i).length}>{p}</option>)}</select>
+        </div>
       </div>
-      <div className="relative mt-5 h-[58svh] w-full touch-pan-y select-none"
-        onMouseEnter={() => { hold.current = window.matchMedia("(hover: hover)").matches; }} onMouseLeave={() => { hold.current = false; drag.current = null; }}
-        onPointerDown={(e) => { drag.current = e.clientX; }}
-        onPointerUp={(e) => { if (drag.current !== null && Math.abs(e.clientX - drag.current) > 40) step(e.clientX < drag.current ? 1 : -1); drag.current = null; }}>
-        {list.map((c, i) => {
-          let d = (((i - at) % n) + n) % n;
-          if (d > n / 2) d -= n;
-          return (
-            <article key={c.id} onClick={() => setAt(i)} className="absolute top-0 left-1/2 h-full w-[min(62vw,37svh)] overflow-hidden rounded-[22px] border-2 border-gold shadow-[0_28px_40px_-22px_rgba(50,20,10,0.75)] transition-all duration-700 ease-[cubic-bezier(.22,1,.36,1)]"
-              style={{ transform: `translateX(calc(-50% + ${d * 104}%)) rotate(${d * 3.5}deg) translateY(${Math.abs(d) * 22}px) scale(${d ? 0.9 : 1})`, opacity: Math.abs(d) > 2 ? 0 : 1, zIndex: 10 - Math.abs(d), background: `url(${img("zari-butta")}) 0 0 / 46px 58px, radial-gradient(circle at 50% 30%, rgba(255,255,255,.22), transparent 70%), ${c.bg}` }}>
-              <img src={img(c.image)} alt={c.name} draggable={false} loading="lazy" className={c.cut ? "absolute bottom-[15%] left-1/2 h-[82%] max-w-none -translate-x-1/2 drop-shadow-[0_10px_14px_rgba(0,0,0,0.4)]" : "absolute inset-0 h-full w-full object-cover"} style={{ objectPosition: c.pos }} />
-              <div className="absolute inset-x-0 bottom-0 border-t-2 border-gold bg-velvet/95 p-3 pb-6 text-ivory">
-                <div className="truncate font-serif text-xl font-semibold leading-tight">{c.name}</div>
-                <div className="mt-0.5 flex items-center justify-between text-sm font-bold text-goldsoft">
-                  {inr(c.price)}
-                  <button aria-label={`Add ${c.name} to bag`} className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-espresso"
-                    onClick={(e) => { e.stopPropagation(); add({ id: c.id, name: c.name, price: c.price, image: c.image.replace("-cut", ""), pos: c.pos ?? "50% 45%" }); notify(`${c.name} added to your bag`); }}><Plus size={16} /></button>
-                </div>
-              </div>
-              <div aria-hidden className="absolute inset-x-0 bottom-0 h-4" style={{ background: `url(${img(`zari-${c.zari}`)}) 0 24% / auto 420% repeat-x` }} />
+      <div className="wheel" tabIndex={0} aria-label="Sarees. Use the arrow keys to move."
+        onKeyDown={(e) => { if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); }}
+        onPointerDown={(e) => { if ((e.target as HTMLElement).closest("button")) return; o.x = e.clientX; o.start = o.pos; }}
+        onPointerMove={(e) => { if (o.x !== null) o.pos = o.start - (e.clientX - o.x) / ((track.current!.children[0] as HTMLElement)?.offsetWidth ?? 300); }}
+        onPointerUp={up} onPointerLeave={up} onPointerCancel={up}>
+        <div ref={track}>
+          {list.map((s) => (
+            <article key={s.id} className="card" style={{ ["--c" as string]: PAIR[SILKS.indexOf(s) % PAIR.length] }}>
+              <div className="card-art" style={near ? { backgroundImage: `url(${art(s, SILKS.indexOf(s))})` } : undefined} />
+              {near ? <div className="card-woman" style={{ aspectRatio: `${WOMEN[s.id].r}` }}><img src={img(`w-${s.id}`)} alt={`Woman in ${s.name}`} draggable={false} /></div> : null}
+              <Wish id={s.id} />
+              <footer>
+                <div><h3>{s.name}</h3><p>{inr(s.price)}</p></div>
+                <AddPill compact item={{ id: `saree-${s.id}`, name: s.name, price: s.price, image: `w-${s.id}`, pos: "50% 15%" }} />
+              </footer>
             </article>
-          );
-        })}
+          ))}
+        </div>
       </div>
-      <div className="mt-6 mb-4 flex gap-3">
-        <button aria-label="Previous saree" onClick={() => step(-1)} className="flex h-10 w-10 items-center justify-center rounded-full border border-ink/20 bg-white/70"><ChevronLeft size={18} /></button>
-        <button aria-label="Next saree" onClick={() => step(1)} className="flex h-10 w-10 items-center justify-center rounded-full border border-ink/20 bg-white/70"><ChevronRight size={18} /></button>
+      <div className="wheel-nav">
+        <button aria-label="Previous saree" className="dot-btn" onClick={() => step(-1)}><ChevronLeft size={19} /></button>
+        <button aria-label="Next saree" className="dot-btn" onClick={() => step(1)}><ChevronRight size={19} /></button>
       </div>
     </section>
   );

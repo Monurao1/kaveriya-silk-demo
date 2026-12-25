@@ -1,51 +1,42 @@
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import Curtain from "./Curtain";
-import { lenis } from "../lib/scroll";
+import { useEffect, useRef, useState } from "react";
 import { gate } from "../lib/preload";
+import { BRAND, YEAR } from "../data";
+import Crest from "./Crest";
 
-const THREAD = "M-20 330 C 140 200, 230 430, 350 320 S 470 90, 340 120 S 300 260, 430 300 S 640 390, 720 260 S 880 150, 1020 230";
-
-/** thread and crest on ivory, then the velvet curtain parts. ~2.6s */
+/** a red thread stitches the crest, then a silk falls behind it and drops away from a finished first screen */
 export default function Intro({ full, onDone }: { full: boolean; onDone: () => void }) {
-  const need = useRef(full); // fixed at mount: cancelling the tour must not restart the curtain
-  const root = useRef<HTMLDivElement>(null);
-  const card = useRef<HTMLDivElement>(null);
-  const open = useRef({ v: 0 });
+  const [step, setStep] = useState<"stitch" | "silk" | "leave">("stitch");
+  const skip = useRef<() => void>(() => {});
   useEffect(() => {
-    let dead = false;
-    let tl: gsap.core.Timeline | undefined;
-    lenis?.stop();
-    lenis?.scrollTo(0, { immediate: true, force: true });
-    const curtain = root.current!.querySelector(".curtain");
-    gsap.set(curtain, { opacity: 0 });
-    // the crest draws at once; the curtain waits until the photos behind it have loaded
-    const head = gsap.timeline()
-      .fromTo(".thread", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.05, ease: "power2.inOut" }, 0)
-      .fromTo(".crest", { opacity: 0, y: 14, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" }, 0.15);
-    gate(need.current).then(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { const t = setTimeout(onDone, 600); return () => clearTimeout(t); }
+    let dead = false; const timers: number[] = [];
+    const wait = (ms: number) => new Promise<void>((r) => timers.push(window.setTimeout(r, ms)));
+    let hurry = () => {};
+    const skipped = new Promise<void>((r) => (hurry = r));
+    skip.current = () => hurry();
+    (async () => {
+      const ready = gate(full);
+      await Promise.race([wait(2300), skipped]);
+      setStep("silk");
+      await Promise.all([ready, Promise.race([wait(1150), skipped])]);
       if (dead) return;
-      tl = gsap.timeline({ onComplete: () => { lenis?.start(); onDone(); } });
-      tl.to(curtain, { opacity: 1, duration: 0.3, ease: "power1.inOut" }, 0)
-        .set(card.current, { display: "none" }, 0.35)
-        .to(open.current, { v: 1, duration: 1.05, ease: "power3.out" }, 0.45);
-    });
-    return () => { dead = true; head.kill(); tl?.kill(); lenis?.start(); };
-  }, [onDone]);
+      setStep("leave");
+      await wait(900);
+      if (!dead) onDone();
+    })();
+    return () => { dead = true; timers.forEach(clearTimeout); };
+  }, []);
   return (
-    <div ref={root} className="fixed inset-0 z-[80]">
-      <div ref={card} className="absolute inset-0 flex items-center justify-center bg-ivory">
-        <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice" aria-hidden>
-          <path className="thread" d={THREAD} fill="none" stroke="#7a1020" strokeWidth="2.4" pathLength={1} strokeDasharray={1} strokeDashoffset={1} />
-          <path className="thread" d={THREAD} fill="none" stroke="#d4af37" strokeWidth="1.2" pathLength={1} strokeDasharray={1} strokeDashoffset={1} transform="translate(0,5)" />
-        </svg>
-        <div className="crest relative rounded-t-[160px] rounded-b-2xl border-2 border-gold bg-velvet px-10 pt-12 pb-8 text-center opacity-0 shadow-2xl sm:px-16">
-          <div className="gold-text font-serif text-5xl font-semibold tracking-[0.14em] sm:text-7xl">KAVERIYA</div>
-          <div className="eyebrow mt-3 text-ivory/90">Estd 1968</div>
-          <div className="mt-3 font-serif text-xl italic text-goldsoft">Handloom Silk House</div>
-        </div>
+    <div className={`intro ${step}`}>
+      <svg className="intro-thread" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden><path d="M0 110 C150 70 250 160 400 110 S640 30 760 105 S920 140 1000 100" pathLength={1} /></svg>
+      <div className="intro-silk">
+        <div className="intro-border">{Array(8).fill(`◆ ${BRAND} `).join("")}</div>
       </div>
-      <Curtain open={open} className="curtain absolute inset-0 opacity-0" />
+      <div className="intro-mark">
+        <Crest />
+        <div className="intro-year"><span>ESTD</span>{String(YEAR).split("").map((d, i) => <b key={i}><i style={{ ["--d" as string]: Number(d) + 10, animationDelay: `${1 + i * 0.12}s` }}>{"01234567890123456789".split("").map((n, k) => <u key={k}>{n}</u>)}</i></b>)}</div>
+      </div>
+      <button className="intro-skip" onClick={() => skip.current()}>Skip</button>
     </div>
   );
 }

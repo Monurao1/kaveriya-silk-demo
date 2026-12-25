@@ -1,106 +1,160 @@
-import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { Check } from "lucide-react";
-import { img, inr, RAIL } from "../data";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { inr, SILKS, type Silk } from "../data";
+import { flower, folds, loadImg, make, onNear, useStage, weave, zariBand } from "../lib/cloth";
 import { actions } from "../lib/scroll";
-import { useBag } from "../store";
-import RailCloseup from "../components/RailCloseup";
+import { AddPill, Head } from "../components/ui";
 
-const FILTERS = [
-  ["all", "All Silks"], ["temple", "Temple Border"], ["bridal", "Bridal"], ["under", "Under ₹25,000"],
-] as const;
-type Filter = (typeof FILTERS)[number][0];
-const match = (r: (typeof RAIL)[number], f: Filter) => f === "all" || (f === "temple" && r.temple) || (f === "bridal" && r.bridal) || (f === "under" && r.price < 25000);
-const thumb = (r: (typeof RAIL)[number]) => `${(((r.x0 + r.x1) / 2 / 2000) * 100).toFixed(0)}% 70%`;
+type Piece = { id: string; name: string; price: number; s: Silk; type: "saree" | "blouse" };
+const NAMES = ["Temple Border", "Jaal Weave", "Butta Drape", "Korvai Silk"];
+function rail(type: "All" | "Sarees" | "Blouses"): Piece[] {
+  const sarees = [...SILKS, ...SILKS.slice(0, 8).map((s, i) => ({ ...s, pattern: (["check", "stripe", "butta", "plain"] as const)[(i + 1) % 4], a: SILKS[(i + 3) % 10].a, b: s.b, zari: SILKS[(i + 5) % 10].zari }))]
+    .map((s, i) => ({ id: `rail-${i}`, name: `${s.tone} ${NAMES[i % 4]}`, price: s.price - (i % 5) * 700, s, type: "saree" as const }));
+  const blouses = SILKS.map((s, i) => ({ id: `blouse-${i}`, name: `${s.tone} Brocade Blouse`, price: 2600 + (i % 4) * 400, s, type: "blouse" as const }));
+  return type === "Sarees" ? sarees : type === "Blouses" ? blouses : [...sarees, ...blouses.slice(0, 6)].sort((a, b) => ((a.id.length * 7 + a.price) % 11) - ((b.id.length * 7 + b.price) % 11));
+}
+
+const W = 300, H = 520;
+const drawn: Record<string, HTMLCanvasElement> = {};
+/** a folded saree or a blouse on its wooden hanger */
+function hung(p: Piece, back = false) {
+  const key = p.id + p.name + back;
+  if (drawn[key]) return drawn[key];
+  const c = make(W, H), g = c.getContext("2d")!, s = p.s;
+  g.lineCap = "round";
+  g.strokeStyle = "#b9a06a"; g.lineWidth = 5; g.beginPath(); g.arc(150, 26, 17, Math.PI * 0.85, Math.PI * 2.25); g.lineTo(150, 62); g.stroke();
+  const wood = g.createLinearGradient(0, 55, 0, 100); wood.addColorStop(0, "#c58a55"); wood.addColorStop(1, "#6d3f1f");
+  const body = () => {
+    g.beginPath();
+    if (p.type === "blouse") {
+      g.moveTo(96, 84); g.quadraticCurveTo(150, 150, 204, 84); g.lineTo(262, 104); g.lineTo(292, 196); g.lineTo(240, 214); g.lineTo(224, 176); g.lineTo(218, 318); g.quadraticCurveTo(150, 334, 82, 318); g.lineTo(76, 176); g.lineTo(60, 214); g.lineTo(8, 196); g.lineTo(38, 104);
+    } else {
+      g.moveTo(46, 90); g.quadraticCurveTo(150, 72, 254, 90); g.lineTo(272, 490); for (let x = 272; x >= 28; x -= 30.5) g.quadraticCurveTo(x - 15, 506 + (x % 3) * 3, x - 30.5, 492); g.closePath();
+    }
+  };
+  g.save(); body(); g.clip();
+  g.fillStyle = g.createPattern(weave(s, 120), "repeat")!; g.fillRect(0, 0, W, H);
+  if (p.type === "saree") {
+    zariBand(g, s, 0, 436 - (+p.id.split("-")[1] % 3) * 34, W, 44 + (+p.id.split("-")[1] % 3) * 12);
+    const n = +p.id.split("-")[1];
+    g.save(); g.translate(back ? 244 : 92 + ((n * 53) % 150), 60); g.rotate(Math.PI / 2); zariBand(g, s, 20, 0, 420, 18 + (n % 4) * 9); g.restore();
+    if (back) zariBand(g, s, 0, 150, W, 120);
+    folds(g, 20, 0, 260, H, 5, 0.34, back ? 2 : 0);
+    const top = g.createLinearGradient(0, 78, 0, 130); top.addColorStop(0, "rgba(255,240,215,.35)"); top.addColorStop(0.35, "rgba(0,0,0,.28)"); top.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = top; g.fillRect(0, 70, W, 70);
+  } else {
+    zariBand(g, s, 0, 290, W, 30);
+    if (back) { g.fillStyle = "#fbf7f0"; g.beginPath(); g.ellipse(150, 150, 44, 62, 0, 0, 7); g.fill(); }
+    else for (let y = 150; y < 290; y += 22) flower(g, 150, y, 5, "#f2d27e");
+    folds(g, 0, 0, W, H, 3, 0.25, 1);
+  }
+  g.restore();
+  g.strokeStyle = wood; g.lineWidth = 13; g.beginPath(); g.moveTo(42, 100); g.quadraticCurveTo(150, 48, 258, 100); g.stroke();
+  drawn[key] = c;
+  return c;
+}
 
 export default function Rail() {
-  const [filter, setFilter] = useState<Filter>("all");
-  const [pick, setPick] = useState<number | null>(null);
-  const [added, setAdded] = useState(false);
-  const [zoom, setZoom] = useState(false);
+  const [type, setType] = useState<"All" | "Sarees" | "Blouses">("All");
+  const [sel, setSel] = useState<number | null>(null);
+  const [back, setBack] = useState(false), [fit, setFit] = useState("");
+  const items = useMemo(() => rail(type), [type]);
   const root = useRef<HTMLElement>(null);
-  const scroller = useRef<HTMLDivElement>(null);
-  const { add, notify } = useBag();
-  const sel = pick === null ? null : RAIL[pick];
-  const addSel = (n: number) => {
-    const r = RAIL[n];
-    add({ id: r.id, name: r.name, price: r.price, image: "saree-rail-flat", pos: thumb(r) });
-    setAdded(true); notify(`${r.name} added to your bag`);
-  };
-  const addRef = useRef(addSel);
-  addRef.current = addSel;
-  const choose = (n: number | null) => {
-    setPick(n); setAdded(false);
-    const el = scroller.current;
-    if (n !== null && el) el.scrollTo({ left: ((RAIL[n].x0 + RAIL[n].x1) / 4000) * el.scrollWidth - el.clientWidth / 2, behavior: "smooth" });
-  };
-  const chooseRef = useRef(choose);
-  chooseRef.current = choose;
+  const sim = useRef({ a: [] as number[], v: [] as number[], in: 0, off: 0, max: 0, x: 0, px: -999, down: null as number | null, moved: 0, gap: 40, size: 1, top: 0, hover: -1, grow: 0 });
+  const selRef = useRef(sel); selRef.current = sel;
+
+  useEffect(() => onNear(root.current!, () => { Promise.all(SILKS.map((s) => loadImg(s.zari))).then(() => { for (const k in drawn) delete drawn[k]; }); }), []);
+  useEffect(() => { const o = sim.current; o.a = []; o.v = []; o.off = 0; o.in = 0; setSel(null); }, [type]);
   useEffect(() => {
-    actions.railPick = (n = 0) => chooseRef.current(n);
-    actions.railAdd = () => addRef.current(0);
-    actions.railReset = () => { chooseRef.current(null); setFilter("all"); setZoom(false); };
-    actions.railZoom = () => setZoom(true);
+    actions.railPick = (i = 3) => { setSel(i); setBack(false); setFit(""); };
+    actions.railFlip = () => setBack((b) => !b);
+    actions.railReset = () => setSel(null);
   }, []);
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(".rail-photo", { y: 36 }, { y: -36, ease: "none", scrollTrigger: { trigger: root.current, start: "top bottom", end: "bottom top", scrub: true } });
-    }, root);
-    return () => ctx.revert();
-  }, []);
+
+  const canvas = useStage((g, t, w, h, dt) => {
+    g.clearRect(0, 0, w, h);
+    const o = sim.current, n = items.length, phone = w < 800;
+    const ph = Math.min(h * 0.86, phone ? w * 1.15 : 560), k = ph / H, pw = W * k;
+    const gap = phone ? Math.max(34, pw * 0.27) : Math.max(46, (w - pw) / (n * 0.92));
+    o.gap = gap; o.size = k; o.top = h * 0.06; o.max = Math.max(0, (n - 1) * gap + pw * 0.7 - w);
+    o.off = Math.max(0, Math.min(o.max, o.off));
+    o.in = Math.min(1, o.in + dt * 0.8);
+    const slide = Math.pow(1 - o.in, 3) * w;
+    // the brass rail
+    const y = o.top + 26 * k;
+    const br = g.createLinearGradient(0, y - 6, 0, y + 6); br.addColorStop(0, "#f7e3a6"); br.addColorStop(0.5, "#b8862f"); br.addColorStop(1, "#6e4c17");
+    g.fillStyle = br; g.fillRect(0, y - 9, w, 8);
+    o.grow += ((selRef.current !== null ? 1 : 0) - o.grow) * Math.min(1, dt * 7);
+    const start = Math.max(pw * 0.36, (w - ((n - 1) * gap)) / 2);
+    for (let i = 0; i < n; i++) {
+      const x = start + i * gap - o.off + slide;
+      if (x < -pw || x > w + pw) continue;
+      o.a[i] ??= -0.25 - Math.random() * 0.2; o.v[i] ??= 0;
+      const d = x - o.px;
+      if (Math.abs(d) < gap * 1.3) o.v[i] += (d > 0 ? 1 : -1) * Math.min(2.4, Math.abs(o.x) * 0.012) * (1 - Math.abs(d) / (gap * 1.3)) * 0.4 + o.x * 0.0012;
+      o.v[i] += (Math.sin(t * 0.9 + i) * 0.05 - o.a[i] * 16 - o.v[i] * 2.4) * dt;
+      if (i + 1 < n && o.a[i] - (o.a[i + 1] ?? 0) > 0.16) { const p = (o.a[i] - o.a[i + 1]) * 0.8; o.v[i] -= p * dt * 10; o.v[i + 1] = (o.v[i + 1] ?? 0) + p * dt * 10; }
+      o.a[i] += o.v[i] * dt;
+      if (selRef.current === i) continue;
+      const hot = o.hover === i ? 1 : 0;
+      g.save();
+      g.translate(x, y - 9);
+      g.rotate(o.a[i] * 0.55);
+      g.globalAlpha = 1 - o.grow * 0.82;
+      // seen at an angle, so the clothes overlap like on a real rail
+      const sq = hot ? 0.82 : 0.5 + 0.06 * Math.sin(i * 1.7);
+      g.transform(sq, hot ? 0 : 0.06, -o.v[i] * 0.04, 1, 0, 0);
+      g.shadowColor = "rgba(50,20,5,.28)"; g.shadowBlur = 14; g.shadowOffsetX = 6;
+      g.drawImage(hung(items[i]), -pw / 2, -10 * k, pw, ph);
+      g.restore();
+    }
+    o.x *= 0.85;
+    const s = selRef.current;
+    if (s !== null && items[s]) {
+      const gx = phone ? w / 2 : w * 0.33, e = o.grow;
+      const from = start + s * gap - o.off, x = from + (gx - from) * e;
+      g.save(); g.translate(x, y - 9 + e * 4); g.rotate(Math.sin(t * 1.4) * 0.025);
+      g.shadowColor = "rgba(50,20,5,.3)"; g.shadowBlur = 30; g.shadowOffsetY = 16;
+      const sc = (0.5 + 0.5 * e) * (phone ? 0.9 : 1.08);
+      g.transform(sc, 0, 0, phone ? 0.9 : 1, 0, 0);
+      g.drawImage(hung(items[s], back), -pw / 2, -10 * k, pw, ph);
+      g.restore();
+    }
+  });
+
+  const at = (x: number) => { const o = sim.current, w = canvas.current!.clientWidth, n = items.length, pw = W * o.size; const start = Math.max(pw * 0.36, (w - (n - 1) * o.gap) / 2); const i = Math.round((x + o.off - start) / o.gap); return i >= 0 && i < n ? i : -1; };
+  const move = (e: React.PointerEvent) => {
+    const o = sim.current, r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left;
+    o.x = o.px === -999 ? 0 : x - o.px; o.px = x;
+    if (o.down !== null) { o.off -= o.x; o.moved += Math.abs(o.x); } else if (e.pointerType === "mouse") o.hover = at(x);
+  };
+  const o = sim.current;
+  const p = sel !== null ? items[sel] : null;
+  const shift = (d: number) => (p ? setSel((v) => ((v! + d) % items.length + items.length) % items.length) : (o.off += d * o.gap * 4, o.x = -d * 60, o.px = canvas.current!.clientWidth / 2));
   return (
-    <section ref={root} id="rail" data-nav="light" className="screen flex min-h-[100svh] flex-col justify-center bg-gradient-to-b from-[#f1e9dc] to-[#dfd2bd] pt-20 pb-6">
-      <h2 className="m-0 px-4 text-center font-serif text-[clamp(40px,6vw,86px)] font-medium leading-none">Every silk, <em className="text-velvet">on the rail.</em></h2>
-      <div className="mt-5 flex flex-wrap justify-center gap-2 px-4">
-        {FILTERS.map(([id, label]) => (
-          <button key={id} aria-pressed={filter === id} onClick={() => { setFilter(id); choose(null); }}
-            className={`rounded-full px-3 py-2 text-[11px] md:px-4 font-semibold transition md:text-sm ${filter === id ? "bg-velvet text-ivory" : "bg-white/60 text-ink hover:bg-white"}`}>{label}</button>
-        ))}
-      </div>
-      <div ref={scroller} data-lenis-prevent-touch className="mt-2 overflow-x-auto [scrollbar-width:none]">
-        <div className="rail-photo relative mx-auto w-[210vw] md:w-[min(100%,1280px,104svh)]" style={{ aspectRatio: "16 / 9" }} onMouseLeave={() => window.matchMedia("(hover: hover)").matches && !added && setPick(null)}>
-          <div className="absolute inset-0 transition-transform duration-1000 ease-[cubic-bezier(.22,1,.36,1)] [mask-composite:intersect] [mask-image:linear-gradient(transparent,#000_9%,#000_90%,transparent),linear-gradient(90deg,transparent,#000_7%,#000_93%,transparent)]"
-            style={{ transform: sel ? "scale(1.14)" : "none", transformOrigin: `${sel ? (sel.x0 + sel.x1) / 40 : 50}% 62%` }}>
-            <img src={img("saree-rail-flat")} alt="Six silk sarees on a walnut rail" loading="lazy" className="absolute inset-0 h-full w-full" />
-            {/* a warm spotlight on the chosen silk, or on the ones the filter keeps */}
-            <div aria-hidden className="pointer-events-none absolute inset-0 transition-opacity duration-700" style={{ opacity: sel ? 1 : 0, background: `radial-gradient(ellipse 17% 52% at ${sel ? (sel.x0 + sel.x1) / 40 : 50}% 60%, rgba(30,12,4,0) 60%, rgba(30,12,4,0.42) 150%)` }} />
-            {RAIL.map((r) => (
-              <div key={r.id} aria-hidden className="pointer-events-none absolute inset-0 transition-opacity duration-700" style={{ opacity: !sel && !match(r, filter) ? 1 : 0, background: `radial-gradient(ellipse ${(r.x1 - r.x0) / 34}% 36% at ${(r.x0 + r.x1) / 40}% 60%, rgba(30,12,4,0.6) 55%, rgba(30,12,4,0) 100%)` }} />
-            ))}
+    <section id="rail" ref={root} className={`scene light rack ${p ? "taken" : ""}`}>
+      <Head a="Every silk," b="on the rail." sub="Brush your hand through the silks, or take one off the rail." />
+      <div className="rail-area">
+        <canvas ref={canvas} className="fill drag"
+          onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); o.down = e.clientX; o.px = e.clientX - r.left; o.moved = 0; }}
+          onPointerMove={move}
+          onPointerUp={(e) => { const x = e.clientX - e.currentTarget.getBoundingClientRect().left; if (o.moved < 8) { if (p) setSel(null); else { const i = at(x); if (i >= 0) { setSel(i); setBack(false); setFit(""); } } } o.down = null; if (e.pointerType !== "mouse") o.px = -999; }}
+          onPointerLeave={() => { o.down = null; o.px = -999; o.hover = -1; }} />
+        {p ? (
+          <div className="rail-card">
+            <p className="eyebrow">{p.type === "saree" ? p.s.kind : "Ready to wear"}</p>
+            <h3>{p.name}</h3><strong>{inr(p.price)}</strong>
+            <div className="seg">{["Front", "Back"].map((v, i) => <button key={v} className={back === !!i ? "on" : ""} onClick={() => setBack(!!i)}>{v}</button>)}</div>
+            <div className="sizes">{(p.type === "saree" ? ["5.5 m", "6.3 m with blouse"] : ["34", "36", "38", "40", "42"]).map((v) => <button key={v} className={fit === v ? "on" : ""} onClick={() => setFit(v)}>{v}</button>)}</div>
+            <AddPill item={{ id: p.id + (fit ? `-${fit}` : ""), name: p.name + (fit ? `, ${fit}` : ""), price: p.price, image: p.type === "saree" ? `w-${p.s.id}` : `p-blouse-${p.s.id}`, pos: "50% 30%" }} />
           </div>
-          {RAIL.map((r, n) => {
-            return (
-              <button key={r.id} aria-label={`${r.name}, ${inr(r.price)}`} onMouseEnter={() => window.matchMedia("(hover: hover)").matches && choose(n)} onFocus={() => choose(n)} onClick={() => choose(n)}
-                className="absolute outline-offset-0" style={{ left: `${r.x0 / 20}%`, width: `${(r.x1 - r.x0) / 20}%`, top: "26%", height: "60%" }}>
-                <span className={`absolute -bottom-1 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-velvet transition ${pick === n ? "scale-150" : "opacity-0"}`} />
-              </button>
-            );
-          })}
-        </div>
+        ) : null}
+        {p ? <button className="dot-btn rail-close" aria-label="Put it back" onClick={() => setSel(null)}><X size={18} /></button> : null}
       </div>
-      <div className="relative mx-4 min-h-[150px] md:min-h-[112px]">
-        <p className={`absolute inset-x-0 top-6 m-0 text-center text-sm text-ink/55 transition-opacity ${sel ? "opacity-0" : "opacity-100"}`}>Select a saree on the rail to see its weave and price.</p>
-        <div className={`mx-auto flex max-w-[720px] flex-col gap-3 rounded-2xl border border-white/70 bg-white/55 p-4 shadow-[0_24px_50px_-24px_rgba(60,30,10,0.6)] backdrop-blur-xl transition-all duration-700 ease-[cubic-bezier(.22,1,.36,1)] md:flex-row md:items-center md:justify-between md:p-5 ${sel ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-10 opacity-0"}`}>
-          {(() => {
-            const r = sel ?? RAIL[0];
-            return (
-              <>
-                <div>
-                  <div className="font-serif text-[27px] font-semibold leading-tight md:text-3xl">{r.name}</div>
-                  <div className="text-sm text-ink/65"><b className="mr-3 text-base text-ink">{inr(r.price)}</b>{r.silk}</div>
-                </div>
-                <div className="flex shrink-0 gap-2">
-                <button className="rounded-full border border-velvet/40 px-4 text-sm font-semibold text-velvet" onClick={() => setZoom(true)}>Close-up</button>
-                <button className={`btn-velvet flex flex-1 items-center justify-center gap-2 ${added ? "!bg-emerald-silk" : ""}`} onClick={() => addSel(pick ?? 0)}>
-                  {added ? <><Check size={16} /> Added</> : "Add to Bag"}
-                </button>
-                </div>
-              </>
-            );
-          })()}
-        </div>
+      <div className="rail-tabs">
+        <button aria-label="Earlier" className="dot-btn" onClick={() => shift(-1)}><ChevronLeft size={18} /></button>
+        <div className="chips">{(["All", "Sarees", "Blouses"] as const).map((v) => <button key={v} className={type === v ? "on" : ""} onClick={() => setType(v)}>{v}</button>)}</div>
+        <button aria-label="Later" className="dot-btn" onClick={() => shift(1)}><ChevronRight size={18} /></button>
       </div>
-      {zoom && sel ? <RailCloseup key={sel.id} r={sel} added={added} onAdd={() => addSel(pick ?? 0)} onBack={() => setZoom(false)} /> : null}
     </section>
   );
 }

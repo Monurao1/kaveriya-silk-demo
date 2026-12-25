@@ -1,33 +1,56 @@
-import { useEffect, useState } from "react";
-import { ShoppingBag } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Heart, Menu, ShoppingBag, X } from "lucide-react";
 import { lenis } from "../lib/scroll";
 import { useBag } from "../store";
+import Crest from "./Crest";
 
-const LINKS = [["Sarees", "#moods"], ["Looks", "#looks"], ["Bridal", "#bridal"], ["Loom", "#loom"]];
+const LINKS = [["Home", "hero"], ["Moods", "moods"], ["Try the Look", "looks"], ["The Muse", "endless"], ["All Sarees", "forever"], ["The Rack", "rail"], ["Films", "films"], ["Bridal", "bridal"], ["The Loom", "loom"]];
+export const goTo = (id: string) => lenis?.scrollTo(`#${id}`, { duration: 1.4, force: true });
 
-export default function Nav() {
-  const [dark, setDark] = useState(true);
-  const { count, setOpen } = useBag();
+export default function Nav({ hidden }: { hidden: boolean }) {
+  const { count, wish, setOpen } = useBag();
+  const [now, setNow] = useState("hero");
+  const [hover, setHover] = useState<string | null>(null);
+  const [down, setDown] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [bump, setBump] = useState(0);
+  const links = useRef<HTMLElement>(null), pill = useRef<HTMLElement>(null), bar = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    let raf = 0;
+    let last = scrollY;
     const check = () => {
-      const el = [...document.querySelectorAll<HTMLElement>("[data-nav]")].find((s) => { const r = s.getBoundingClientRect(); return r.top <= 40 && r.bottom > 40; });
-      if (el) setDark(el.dataset.nav === "dark");
-      raf = requestAnimationFrame(check);
+      const y = scrollY, max = document.documentElement.scrollHeight - innerHeight;
+      if (Math.abs(y - last) > 6) { setDown(y > last && y > 120); last = y; }
+      bar.current?.style.setProperty("--read", String(max > 0 ? y / max : 0));
+      const mid = [...document.querySelectorAll<HTMLElement>("section[id]")].find((s) => { const r = s.getBoundingClientRect(); return r.top <= innerHeight / 2 && r.bottom > innerHeight / 2; });
+      if (mid) setNow(mid.id);
     };
-    check();
-    return () => cancelAnimationFrame(raf);
+    addEventListener("scroll", check, { passive: true });
+    return () => removeEventListener("scroll", check);
   }, []);
-  const go = (to: string) => (e: React.MouseEvent) => { e.preventDefault(); lenis?.scrollTo(to); };
+  useEffect(() => {
+    const a = links.current?.querySelector<HTMLElement>(`[data-id="${hover ?? now}"]`), p = pill.current;
+    if (p) { p.style.opacity = a ? "1" : "0"; if (a) { p.style.width = a.offsetWidth + "px"; p.style.transform = `translateX(${a.offsetLeft}px)`; } }
+  }, [now, hover, hidden]);
+  useEffect(() => { if (count) setBump((b) => b + 1); }, [count]);
+
+  const go = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); setMenu(false); goTo(id); };
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 flex items-center justify-between border-b px-5 py-3 backdrop-blur-[14px] transition-colors duration-200 md:px-[4vw] ${dark ? "border-gold/25 bg-[#1a070b]/60 text-ivory" : "border-gold/40 bg-ivory/85 text-ink"}`}>
-      <a href="#hero" onClick={go("#hero")} className="font-serif text-2xl font-semibold tracking-[0.2em] text-inherit no-underline">KAVERIYA</a>
-      <nav className="hidden gap-9 text-[13px] font-semibold md:flex">
-        {LINKS.map(([label, to]) => <a key={to} href={to} onClick={go(to)} className="text-inherit no-underline opacity-75 hover:opacity-100">{label}</a>)}
-      </nav>
-      <button onClick={() => setOpen(true)} aria-label={`Open bag, ${count} items`} className={`flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold backdrop-blur-md ${dark ? "border-ivory/35 bg-black/15" : "border-ink/20 bg-white/50"}`}>
-        <ShoppingBag size={15} /> <span className="min-w-5 rounded-full bg-gold px-1.5 text-center text-espresso tabular-nums">{count}</span>
-      </button>
+    <header className={`nav ${(down && !menu) || hidden ? "away" : ""}`}>
+      <div className="nav-bar" ref={bar}>
+        <a href="#hero" onClick={go("hero")} aria-label="Kaveriya home" className="nav-logo"><Crest small /></a>
+        <nav ref={links} onMouseLeave={() => setHover(null)}>
+          <b ref={pill} />
+          {LINKS.map(([label, id]) => <a key={id} data-id={id} href={`#${id}`} onClick={go(id)} onMouseEnter={() => setHover(id)} className={(hover ?? now) === id ? "on" : ""}>{label}</a>)}
+        </nav>
+        <div className="nav-tools">
+          <button className="dot-btn" aria-label={`Wishlist, ${wish.length}`} onClick={() => goTo("forever")}><Heart size={16} />{wish.length ? <em>{wish.length}</em> : null}</button>
+          <button className="dot-btn" aria-label={`Open bag, ${count} items`} onClick={() => setOpen(true)}><ShoppingBag size={16} />{count ? <em key={bump} className="bump">{count}</em> : null}</button>
+          <button className="pill red store" onClick={() => goTo("forever")}><span>Visit the Store</span><i><ArrowRight size={15} /></i></button>
+          <button className="dot-btn burger" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X size={18} /> : <Menu size={18} />}</button>
+        </div>
+      </div>
+      {menu ? <div className="nav-menu">{LINKS.map(([label, id]) => <a key={id} href={`#${id}`} onClick={go(id)} className={now === id ? "on" : ""}>{label}</a>)}</div> : null}
     </header>
   );
 }

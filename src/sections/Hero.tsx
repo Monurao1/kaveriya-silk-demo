@@ -1,54 +1,127 @@
-import { useEffect, useState } from "react";
-import { ArrowRight } from "lucide-react";
-import Silk from "../components/Silk";
-import { img, inr, SILKS } from "../data";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import gsap from "gsap";
+import { HERO, img, inr, WOMEN, type Silk } from "../data";
+import { HangingSilk, type Line } from "../lib/hang";
+import { loadImg, weave } from "../lib/cloth";
 import { actions } from "../lib/scroll";
-import { useBag } from "../store";
+import { AddPill, Pill, swipe, Wish } from "../components/ui";
+import { goTo } from "../components/Nav";
+
+const headline = (w: number, h: number): Line[] => w / h < 0.85
+  ? [
+    { text: "Silk", x: 0.05, y: 0.19, size: 0.085, maxW: 0.42 }, { text: "for the", x: 0.05, y: 0.265, size: 0.068, maxW: 0.43 },
+    { text: "woven", x: 0.95, y: 0.19, size: 0.075, align: "right", maxW: 0.45 }, { text: "divine.", x: 0.95, y: 0.265, size: 0.075, align: "right", maxW: 0.45 },
+  ]
+  : [
+    { text: "Silk", x: 0.045, y: 0.34, size: 0.215, maxW: 0.33 }, { text: "for the", x: 0.045, y: 0.535, size: 0.19, maxW: 0.34 },
+    { text: "woven", x: 0.965, y: 0.34, size: 0.205, align: "right", maxW: 0.35 }, { text: "divine.", x: 0.965, y: 0.535, size: 0.205, align: "right", maxW: 0.35 },
+  ];
+
+let swatchCache: Record<string, string> = {};
+export const swatch = (s: Silk) => (swatchCache[s.id] ??= weave(s, 96).toDataURL());
 
 export default function Hero() {
-  const [i, setI] = useState(0);
-  const { add, notify } = useBag();
-  const s = SILKS[i];
-  useEffect(() => { actions.hero = (n = 0) => setI(n); }, []);
+  const [index, setIndex] = useState(1);
+  const host = useRef<HTMLDivElement>(null), oldW = useRef<HTMLImageElement>(null), newW = useRef<HTMLImageElement>(null), box = useRef<HTMLDivElement>(null);
+  const hang = useRef<HangingSilk | null>(null);
+  const cur = useRef(1), touched = useRef(false), tween = useRef<gsap.core.Tween | null>(null);
+
+  const show = useCallback((next: number, dir = 1) => {
+    const n = (next + HERO.length) % HERO.length;
+    if (n === cur.current) return;
+    tween.current?.progress(1);
+    const s = HERO[n], h = hang.current, a = oldW.current!, b = newW.current!;
+    cur.current = n; setIndex(n);
+    loadImg(`w-${s.id}`).then(() => {
+      if (cur.current !== n) return;
+      b.src = img(`w-${s.id}`);
+      h?.next(s);
+      const f = { v: dir > 0 ? -0.18 : 1.18 };
+      if (h) h.u.uDir.value = dir;
+      tween.current = gsap.to(f, {
+        v: dir > 0 ? 1.18 : -0.18, duration: 1.15, ease: "power2.inOut",
+        onUpdate: () => {
+          if (h) h.u.uFold.value = f.v;
+          // the woman changes along the same line as the cloth
+          const x = f.v * box.current!.clientWidth;
+          for (const [el, isNew] of [[a, false], [b, true]] as const) {
+            const cut = Math.min(el.clientWidth, Math.max(0, x - el.offsetLeft + el.clientWidth / 2));
+            const left = (dir > 0) === isNew;
+            el.style.clipPath = left ? `inset(0 ${el.clientWidth - cut}px 0 0)` : `inset(0 0 0 ${cut}px)`;
+          }
+        },
+        onComplete: () => { a.src = b.src; a.style.clipPath = ""; b.style.clipPath = "inset(0 100% 0 0)"; h?.settle(s); },
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    const el = host.current!, root = box.current!;
+    try { hang.current = new HangingSilk(el, HERO[1]); } catch { el.style.background = HERO[1].a; }
+    const h = hang.current;
+    let raf = 0, on = true;
+    const size = () => {
+      if (!h) return;
+      const w = root.clientWidth, t = root.clientHeight;
+      h.size(w, t);
+      h.u.uBand.value = w / t < 0.85 ? 0.09 : 0.125;
+      h.u.uCell.value = w / t < 0.85 ? 0.115 : 0.17;
+      h.write(headline(w, t), w, t);
+    };
+    const ro = new ResizeObserver(size); ro.observe(root);
+    document.fonts.load('900 40px "Inter"').then(size);
+    const io = new IntersectionObserver((e) => (on = e[e.length - 1].isIntersecting)); io.observe(root);
+    const target = { x: 0.5, y: 0.6 };
+    const move = (e: PointerEvent) => { const r = root.getBoundingClientRect(); target.x = (e.clientX - r.left) / r.width; target.y = 1 - (e.clientY - r.top) / r.height; };
+    root.addEventListener("pointermove", move);
+    const loop = (ms: number) => {
+      raf = requestAnimationFrame(loop);
+      if (!on || document.hidden || !h) return;
+      const m = h.u.uMouse.value;
+      m.x += (target.x - m.x) * 0.04; m.y += (target.y - m.y) * 0.04;
+      h.draw(ms / 1000);
+    };
+    raf = requestAnimationFrame(loop);
+    // until someone touches it, it shows its silks once by itself
+    let shown = 0;
+    const auto = window.setInterval(() => {
+      if (touched.current || shown >= HERO.length || !on || document.hidden || document.querySelector(".intro, html.reel-mode")) return;
+      shown++; show(cur.current + 1);
+    }, 4200);
+    actions.hero = (i = 0) => { touched.current = true; show(i); };
+    return () => { cancelAnimationFrame(raf); clearInterval(auto); ro.disconnect(); io.disconnect(); root.removeEventListener("pointermove", move); h?.dispose(); };
+  }, [show]);
+
+  const step = (d: number) => { touched.current = true; show(cur.current + d, d); };
+  const s = HERO[index];
   return (
-    <section id="hero" data-nav="dark" className="screen h-[100svh] min-h-[620px] text-ivory">
-      <Silk base={s.base} lit={s.lit} gold={s.gold} zari={s.zari} />
-      <div aria-hidden className="absolute left-1/2 top-[20svh] h-[100svh] w-[min(640px,86vw)] -translate-x-1/2 rounded-t-full border border-gold/35 shadow-[inset_0_0_0_14px_rgba(212,175,55,0.07)]" />
-      <h1 className="pointer-events-none absolute inset-0 m-0 font-serif font-semibold leading-[0.86] drop-shadow-[0_12px_28px_rgba(0,0,0,0.55)]">
-        <span className="gold-text absolute left-4 top-[84px] pr-3 pb-3 text-[clamp(68px,min(13vw,23svh),240px)] md:left-[3.5vw] md:top-[15svh]">Silk <br className="hidden md:block" />for the</span>
-        <span className="gold-text absolute right-4 top-[calc(84px+clamp(60px,11.5vw,80px))] pr-3 pb-4 text-[clamp(84px,min(14vw,26svh),262px)] italic md:right-[3vw] md:top-[32svh]">divine.</span>
-      </h1>
-      {SILKS.map((c, n) => (
-        <img key={c.id} src={img(`saree-hero-${c.id}-cut`)} alt={n === i ? `Model draped in ${c.name}` : ""}
-          className="pointer-events-none absolute bottom-0 left-1/2 h-[74svh] max-w-none drop-shadow-[0_22px_30px_rgba(0,0,0,0.45)] transition-all duration-1000 ease-[cubic-bezier(.22,1,.36,1)] md:h-[94svh]"
-          style={{ opacity: n === i ? 1 : 0, transform: `translateX(calc(-52% + ${n === i ? 0 : n < i ? -46 : 46}px))` }} />
-      ))}
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/70 to-transparent" />
-      <div aria-hidden className="absolute inset-x-0 bottom-0 overflow-hidden whitespace-nowrap border-t border-gold/50 bg-[#2a0309]/90 py-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-goldsoft">
-        <div className="inline-block animate-[ticker_28s_linear_infinite]">
-          {[0, 1].map((k) => <span key={k}>Pure Kanjivaram · Banarasi brocade · Korvai temple borders · Handloom since 1968 · Free insured delivery across India ·&nbsp;</span>)}
+    <section id="hero" className="scene hero" ref={box} {...swipe(step)}>
+      <div ref={host} className="fill" />
+      <h1 className="sr">Silk woven for the divine. Kaveriya handloom silk house.</h1>
+      <div className="hero-woman" style={{ ["--r" as string]: WOMEN.magenta.r }}>
+        <img ref={oldW} src={img("w-magenta")} alt={`Woman wearing ${s.name}`} />
+        <img ref={newW} src={img("w-magenta")} alt="" style={{ clipPath: "inset(0 100% 0 0)" }} />
+      </div>
+      <div className="hero-left">
+        <p>Handwoven silk sarees from the temple looms, bordered in zari.</p>
+        <div>
+          <Pill onClick={() => goTo("looks")}>Try the look</Pill>
+          <Pill tone="white" onClick={() => goTo("rail")}>Browse the rack</Pill>
         </div>
       </div>
-      <div className="absolute inset-x-4 bottom-[100px] flex flex-col gap-3 md:inset-x-[4vw] md:flex-row md:items-end md:justify-between">
-        <div className="order-2 flex items-end justify-between gap-4 rounded-2xl border border-white/15 bg-black/35 p-4 backdrop-blur-xl md:order-1 md:w-[370px] md:p-5">
-          <div key={s.id} className="min-w-0 animate-[fadein_.7s_ease]">
-            <div className="eyebrow text-goldsoft">{s.weave.split(" · ")[0]}</div>
-            <div className="mt-1 font-serif text-[26px] font-semibold leading-tight md:text-3xl">{s.name}</div>
-            <div className="mt-1 text-lg font-semibold">{inr(s.price)}</div>
-          </div>
-          <button aria-label={`Add ${s.name} to bag`} className="flex shrink-0 items-center gap-2 rounded-full bg-ivory px-4 py-3 text-[13px] font-bold text-velvet"
-            onClick={() => { add({ id: `hero-${s.id}`, name: s.name, price: s.price, image: `saree-hero-${s.id}`, pos: "50% 45%" }); notify(`${s.name} added to your bag`); }}>
-            Add <ArrowRight size={15} />
-          </button>
+      <div className="hero-right">
+        <div className="swatches">
+          <button aria-label="Previous silk" className="arrow" onClick={() => step(-1)}><ChevronLeft size={20} /></button>
+          {HERO.map((x, i) => <button key={x.id} aria-label={x.name} aria-pressed={i === index} className="sw" style={{ backgroundImage: `url(${swatch(x)})` }} onClick={() => { touched.current = true; show(i, i > cur.current ? 1 : -1); }} />)}
+          <button aria-label="Next silk" className="arrow" onClick={() => step(1)}><ChevronRight size={20} /></button>
         </div>
-        <div role="radiogroup" aria-label="Silk colour" className="order-1 flex flex-wrap items-center justify-center gap-2 md:order-2 md:max-w-[330px] md:justify-end">
-          {SILKS.map((c, n) => (
-            <button key={c.id} role="radio" aria-checked={n === i} aria-label={c.name} onClick={() => setI(n)}
-              className={`flex items-center gap-2 rounded-full border p-2.5 text-xs font-semibold backdrop-blur-md transition md:px-3 md:py-2 ${n === i ? "border-goldsoft bg-black/45 px-3.5 text-ivory" : "border-white/20 bg-black/20 text-ivory/70"}`}>
-              <span className="h-3.5 w-3.5 rounded-full ring-1 ring-white/40" style={{ background: c.dot }} />
-              <span className={n === i ? "" : "max-md:hidden"}>{c.pill}</span>
-            </button>
-          ))}
+        <div className="hero-buy" key={s.id}>
+          <div><h3>{s.name}</h3><p>{s.note} <b>{inr(s.price)}</b></p></div>
+          <div className="row">
+            <Wish id={s.id} />
+            <AddPill tone="white" item={{ id: `saree-${s.id}`, name: s.name, price: s.price, image: `w-${s.id}`, pos: "50% 15%" }} />
+          </div>
         </div>
       </div>
     </section>

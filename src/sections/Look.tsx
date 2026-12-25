@@ -1,89 +1,150 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import gsap from "gsap";
-import { Check, Plus } from "lucide-react";
-import { img, inr, LOOK, LOOK_MODELS } from "../data";
+import { img, inr, narrow, LOOKS, PIECES, silk, WOMEN, type PieceKind, type Who } from "../data";
+import { loadImg, make, weave, zariBand, folds, onNear } from "../lib/cloth";
 import { actions } from "../lib/scroll";
-import { useBag } from "../store";
+import { AddPill, swipe, Wish } from "../components/ui";
 
-const ALL = Object.fromEntries(LOOK.map((p) => [p.id, true])) as Record<string, boolean>;
+/* place in the line: how far aside (in stage widths), how small, how high, how soft, how visible */
+const PLACE = [[0, 1, 0, 0, 1], [0.27, 0.74, 0.04, 0, 1], [0.43, 0.6, 0.09, 1, 0.95], [0.53, 0.5, 0.13, 1, 0.6], [0.58, 0.42, 0.15, 1, 0]];
+const mix = (a: number, k: number) => { const i = Math.min(3, Math.floor(a)), f = a - i; return PLACE[i][k] + (PLACE[i + 1][k] - PLACE[i][k]) * f; };
+/* where she wears each piece, as fractions of her own picture: [dx from head, y, zoom] */
+const SPOT: Record<PieceKind, [number, number, number]> = { saree: [0.1, 0.62, 1.55], blouse: [0.02, 0.22, 2.7], jhumka: [0.0, 0.085, 3.8], bangles: [0.03, 0.37, 3.1], belt: [0.05, 0.4, 2.6] };
+
+const folded: Record<string, string> = {};
+export function foldedSaree(id: Who) {
+  if (folded[id]) return folded[id];
+  const s = silk(id), c = make(420, 420), g = c.getContext("2d")!;
+  const stack = (x: number, y: number, w: number, h: number, shade: number) => {
+    g.save(); g.shadowColor = "rgba(40,10,0,.25)"; g.shadowBlur = 16; g.shadowOffsetY = 8; g.fillStyle = s.a; g.fillRect(x, y, w, h); g.restore();
+    g.save(); g.translate(x, y); g.fillStyle = g.createPattern(weave(s), "repeat")!; g.fillRect(0, 0, w, h); g.fillStyle = `rgba(0,0,0,${shade})`; g.fillRect(0, 0, w, h); g.restore();
+  };
+  g.save(); g.translate(210, 210); g.rotate(-0.06); g.translate(-210, -210);
+  stack(70, 52, 300, 300, 0.28); stack(55, 68, 300, 300, 0.12); stack(40, 84, 300, 300, 0);
+  g.save(); g.translate(118, 84); g.rotate(Math.PI / 2); zariBand(g, s, 0, -62, 300, 58); g.restore();
+  zariBand(g, s, 40, 310, 300, 74);
+  folds(g, 40, 84, 300, 300, 3, 0.22);
+  g.restore();
+  const url = c.toDataURL("image/webp", 0.9);
+  if (loadedZari[id]) folded[id] = url;
+  return url;
+}
+const loadedZari: Record<string, boolean> = {};
 
 export default function Look() {
-  const [sel, setSel] = useState<Record<string, boolean>>(ALL);
-  const [m, setM] = useState(0); // which saree the model wears
-  const silk = LOOK_MODELS[m];
-  const saree = { id: `look-${silk.id}`, name: silk.name, price: silk.price, image: `saree-hero-${silk.id}`, pos: "50% 45%" };
-  const picked = LOOK.filter((p) => sel[p.id]);
-  const total = picked.reduce((s, p) => s + p.price, silk.price);
-  const [shown, setShown] = useState(total);
-  const num = useRef({ v: total });
-  const { add, notify } = useBag();
-  useEffect(() => {
-    const t = gsap.to(num.current, { v: total, duration: 0.6, ease: "power2.out", onUpdate: () => setShown(num.current.v) });
-    return () => { t.kill(); };
-  }, [total]);
-  const addAll = () => {
-    [saree, ...picked.map((p) => ({ ...p, pos: "50% 50%" }))].forEach((p) => add(p));
-    notify(`${picked.length + 1} ${picked.length ? "pieces" : "piece"} added to your bag`);
-  };
-  const addRef = useRef(addAll);
-  addRef.current = addAll;
-  useEffect(() => {
-    actions.lookPick = (n = 0) => setSel((s) => ({ ...s, [LOOK[n].id]: true }));
-    actions.lookAdd = () => addRef.current();
-    actions.lookReset = () => { setSel({}); setM(0); };
-    actions.lookModel = (n = 0) => setM(n);
+  const [at, setAt] = useState(0);
+  const [held, setHeld] = useState<PieceKind | null>(null);
+  const [phonePick, setPhonePick] = useState<PieceKind>("saree");
+  const [near, setNear] = useState(false);
+  const [, setTick] = useState(0);
+  const root = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null), zoom = useRef<HTMLDivElement>(null);
+  const turn = useRef({ v: 0 }), target = useRef(0), release = useRef(0);
+  const look = LOOKS[at], s = silk(look.id);
+
+  const render = useCallback(() => {
+    const el = stage.current!, W = el.clientWidth, H = el.clientHeight, phone = narrow(), n = LOOKS.length;
+    [...zoom.current!.children].forEach((c, i) => {
+      let d = ((((i - turn.current.v) % n) + n * 1.5) % n) - n / 2;
+      const a = Math.min(4, Math.abs(d)), sign = Math.sign(d);
+      const e = c as HTMLElement, who = LOOKS[i].id;
+      const tall = H * (phone ? 0.96 : 0.9) * mix(a, 1), wide = tall * WOMEN[who].r;
+      const x = W * (phone ? 0.5 : 0.6) + sign * mix(a, 0) * W * (phone ? 1.22 : 1) - wide / 2;
+      const y = H * (0.985 - mix(a, 2)) - tall;
+      e.style.height = tall + "px"; e.style.width = wide + "px";
+      e.style.transform = `translate3d(${x}px,${y}px,0)`;
+      e.style.opacity = String(mix(a, 4)); e.style.zIndex = String(100 - Math.round(a * 10));
+      e.style.setProperty("--soft", String(mix(a, 3)));
+      e.dataset.front = a < 0.5 ? "1" : "";
+    });
   }, []);
+
+  const go = useCallback((delta: number) => {
+    setHeld(null);
+    target.current += delta;
+    const n = LOOKS.length;
+    setAt(((target.current % n) + n) % n);
+    gsap.to(turn.current, { v: target.current, duration: 0.9, ease: "power3.out", onUpdate: render, overwrite: true });
+  }, [render]);
+
+  useEffect(() => onNear(root.current!, () => {
+    setNear(true);
+    Promise.all(LOOKS.map((l) => loadImg(silk(l.id).zari))).then(() => { LOOKS.forEach((l) => (loadedZari[l.id] = true)); setTick((t) => t + 1); });
+  }), []);
+  useEffect(() => {
+    const ro = new ResizeObserver(render); ro.observe(stage.current!);
+    actions.lookGo = (i = 0) => go(i - (((target.current % 8) + 8) % 8));
+    actions.lookHold = (i = 0) => setHeld(PIECES[i]?.kind ?? null);
+    render();
+    return () => ro.disconnect();
+  }, [render, go, near]);
+
+  // hold a piece and the picture glides in to where she wears it
+  useEffect(() => {
+    const el = stage.current!, z = zoom.current!;
+    if (!held) { z.style.transform = ""; el.classList.remove("close"); return; }
+    const front = [...z.children].find((c) => (c as HTMLElement).dataset.front) as HTMLElement | undefined;
+    if (!front) return;
+    const [dx, y, k] = SPOT[held], meta = WOMEN[look.id];
+    const m = new DOMMatrix(getComputedStyle(front).transform);
+    const px = m.m41 + front.offsetWidth * (meta.hx + dx), py = m.m42 + front.offsetHeight * y;
+    z.style.transform = `translate(${el.clientWidth / 2 - px * k}px, ${el.clientHeight * 0.45 - py * k}px) scale(${k})`;
+    el.classList.add("close");
+  }, [held, look.id]);
+
+  const hold = (kind: PieceKind | null) => { clearTimeout(release.current); if (kind) setHeld(kind); else release.current = window.setTimeout(() => setHeld(null), 160); };
+  const items = PIECES.map((p) => {
+    const name = p.kind === "saree" ? `${s.name}` : p.kind === "blouse" ? `${s.tone} ${p.name}` : p.name;
+    const image = p.kind === "saree" ? `w-${look.id}` : p.kind === "blouse" || p.kind === "bangles" ? `p-${p.kind}-${look.id}` : `p-${p.kind}`;
+    return { kind: p.kind, name, price: p.price || s.price, image };
+  });
+  const full = items.reduce((t, i) => t + i.price, 0), deal = Math.round(full * 0.9);
+  const bagItem = (i: (typeof items)[number]) => ({ id: `${i.kind}-${look.id}`, name: i.name, price: i.price, image: i.image });
+  const src = (i: (typeof items)[number]) => (i.kind === "saree" ? (near ? foldedSaree(look.id) : "") : img(i.image));
+  const picked = items.find((i) => i.kind === phonePick)!;
+
   return (
-    <section id="looks" data-nav="light" className="screen flex h-[100svh] min-h-[700px] flex-col justify-center bg-[#f3ece0] px-4 pt-16 pb-3 md:px-[6vw] md:pt-20 md:pb-6">
-      <div className="mx-auto grid min-h-0 w-full max-w-[1180px] gap-3 md:h-full md:grid-cols-[1fr_1.15fr] md:gap-12">
-        <h2 className="m-0 font-serif text-[44px] font-medium leading-none md:hidden">Try the <em className="text-emerald-silk">Look.</em></h2>
-        {/* model preview with a switcher for the saree */}
-        <div className="flex min-h-0 gap-2 md:flex-col md:gap-3">
-          <div className="relative h-[31svh] min-w-0 flex-1 overflow-hidden rounded-t-[999px] rounded-b-2xl border border-gold/60 bg-[radial-gradient(ellipse_at_50%_35%,#fffdf9,#e3d5bb)] shadow-[0_30px_50px_-22px_rgba(40,20,10,0.55)] md:h-auto">
-            {LOOK_MODELS.map((c, n) => (
-              <img key={c.id} src={img(`saree-hero-${c.id}-cut`)} alt={n === m ? `Model wearing ${c.name}` : ""} loading="lazy"
-                className="absolute bottom-[1%] left-1/2 h-[96%] max-w-none drop-shadow-[0_14px_16px_rgba(40,20,10,0.35)] transition-all duration-700 ease-[cubic-bezier(.22,1,.36,1)]"
-                style={{ opacity: n === m ? 1 : 0, transform: `translateX(calc(-52% + ${n === m ? 0 : n < m ? -30 : 30}px))` }} />
-            ))}
-          </div>
-          <div role="radiogroup" aria-label="Saree on the model" className="flex flex-col justify-center gap-2 md:flex-row">
-            {LOOK_MODELS.map((c, n) => (
-              <button key={c.id} role="radio" aria-checked={n === m} aria-label={c.name} onClick={() => setM(n)}
-                className={`h-[6.6svh] w-[6.6svh] overflow-hidden rounded-full border-2 p-0 transition md:h-[7.5svh] md:w-[7.5svh] ${n === m ? "scale-105 border-gold shadow-[0_0_0_3px_rgba(77,8,20,0.5)]" : "border-white opacity-75"}`}>
-                <img src={img(`saree-hero-${c.id}`)} alt="" loading="lazy" className="h-full w-full scale-[2.1] object-cover" style={{ objectPosition: "50% 30%", transformOrigin: "50% 38%" }} />
-              </button>
-            ))}
-          </div>
+    <section id="looks" ref={root} className={`scene light looks ${held ? "holding" : ""}`}>
+      <div className="head"><p className="eyebrow">Styled head to toe</p><h2>Try the <span className="shine">Look.</span></h2><p className="sub">Hold a piece to see how she wears it.</p></div>
+      <div className="line-up" ref={stage} {...swipe(go)}>
+        <div className="zoom" ref={zoom}>
+          {LOOKS.map((l, i) => (
+            <figure key={l.id} onClick={() => { let d = i - (((target.current % 8) + 8) % 8); if (d > 4) d -= 8; if (d < -4) d += 8; if (d) go(d); }}>
+              {near ? <><img className="sharp" src={img(`w-${l.id}`)} alt={l.name} draggable={false} /><img className="soft" src={img(`soft-${l.id}`)} alt="" draggable={false} /></> : null}
+            </figure>
+          ))}
         </div>
-        <div className="flex min-h-0 min-w-0 flex-col justify-center">
-          <h2 className="m-0 hidden font-serif text-[clamp(48px,5vw,76px)] font-medium leading-none md:block">Try the <em className="text-emerald-silk">Look.</em></h2>
-          <div className="grid grid-cols-2 gap-2 md:mt-4 md:gap-3">
-            {LOOK.map((p) => {
-              const on = !!sel[p.id];
-              return (
-                <button key={p.id} aria-pressed={on} aria-label={`${p.name}, ${inr(p.price)}`} onClick={() => setSel((s) => ({ ...s, [p.id]: !s[p.id] }))}
-                  className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-ivory p-2 text-left transition-all duration-500 ${on ? "border-gold shadow-[0_14px_24px_-14px_rgba(60,30,10,0.55),inset_0_0_0_1px_#d4af37]" : "border-ink/10 hover:border-gold/70"}`}>
-                  <img src={img(p.image)} alt={p.name} loading="lazy" className={`mx-auto aspect-square h-[11svh] object-contain mix-blend-multiply transition-transform duration-500 md:h-[19svh] ${on ? "scale-105" : ""}`} />
-                  <span className="mt-1 block text-[11.5px] font-semibold leading-tight md:text-[14px]">{p.name}</span>
-                  <span className="block text-[12px] font-bold text-emerald-silk md:text-[14px]">+{inr(p.price)}</span>
-                  <span className={`absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full border transition ${on ? "border-emerald-silk bg-emerald-silk text-ivory" : "border-ink/25 bg-white/80 text-ink/60"}`}>{on ? <Check size={13} /> : <Plus size={13} />}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="mt-2 flex items-center gap-3 rounded-2xl border border-ink/10 bg-ivory/70 p-2 md:mt-3">
-            <img src={img("saree-flatlay-pieces")} alt="Folded saree set" loading="lazy" className="h-11 w-14 shrink-0 rounded-lg object-cover md:h-14 md:w-[74px]" />
-            <span className="min-w-0 flex-1 text-[12px] font-semibold leading-tight md:text-[15px]">{silk.name}<span className="block text-[11px] font-normal text-ink/50">included in the look</span></span>
-            <span className="text-[13px] font-bold tabular-nums md:text-[15px]">{inr(silk.price)}</span>
-          </div>
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <div>
-              <div className="eyebrow text-ink/50">Your look</div>
-              <div className="font-serif text-[34px] font-semibold leading-none tabular-nums md:text-4xl">{inr(shown)}</div>
-            </div>
-            <button className="btn-velvet !px-5" onClick={addAll}>Add Complete Look</button>
-          </div>
+      </div>
+      <div className="look-nav">
+        <button aria-label="Previous look" className="dot-btn" onClick={() => go(-1)}><ChevronLeft size={19} /></button>
+        <div><h3>{look.name}</h3><p>{at + 1} of {LOOKS.length}</p></div>
+        <button aria-label="Next look" className="dot-btn" onClick={() => go(1)}><ChevronRight size={19} /></button>
+      </div>
+      <div className="pieces">
+        {items.map((i) => (
+          <article key={i.kind} className={`${i.kind} ${held === i.kind ? "on" : ""}`} onPointerEnter={(e) => e.pointerType === "mouse" && hold(i.kind)} onPointerLeave={(e) => e.pointerType === "mouse" && hold(null)}>
+            {near ? <img src={src(i)} alt={i.name} draggable={false} /> : <span />}
+            <div><h4>{i.name}</h4><p>{inr(i.price)}</p></div>
+            <AddPill compact item={bagItem(i)} label={`Add ${i.name}`} />
+          </article>
+        ))}
+      </div>
+      <div className="phone-pieces">
+        <div className="icons">
+          {items.map((i) => (
+            <button key={i.kind} aria-label={i.name} aria-pressed={phonePick === i.kind}
+              onClick={() => { setPhonePick(i.kind); }}
+              onPointerDown={() => hold(i.kind)} onPointerUp={() => hold(null)} onPointerCancel={() => hold(null)} onPointerLeave={() => hold(null)}>
+              {near ? <img src={src(i)} alt="" draggable={false} /> : null}
+            </button>
+          ))}
         </div>
+        <div className="picked"><span>{picked.name}</span><b>{inr(picked.price)}</b><AddPill compact item={bagItem(picked)} label={`Add ${picked.name}`} /></div>
+      </div>
+      <div className="look-total">
+        <div><strong>{inr(deal)}</strong> <del>{inr(full)}</del><p>Five pieces, 10% less</p></div>
+        <AddPill label="Add full look to bag" item={{ id: `look-${look.id}`, name: `${look.name}, full look`, price: deal, image: `w-${look.id}`, pos: "50% 12%" }} />
+        <Wish id={`look-${look.id}`} />
       </div>
     </section>
   );
