@@ -7,7 +7,8 @@ import { gate } from "../lib/preload";
 const THREAD = "M-20 330 C 140 200, 230 430, 350 320 S 470 90, 340 120 S 300 260, 430 300 S 640 390, 720 260 S 880 150, 1020 230";
 
 /** thread and crest on ivory, then the velvet curtain parts. ~2.6s */
-export default function Intro({ onDone }: { onDone: () => void }) {
+export default function Intro({ full, onDone }: { full: boolean; onDone: () => void }) {
+  const need = useRef(full); // fixed at mount: cancelling the tour must not restart the curtain
   const root = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const open = useRef({ v: 0 });
@@ -22,7 +23,7 @@ export default function Intro({ onDone }: { onDone: () => void }) {
     const head = gsap.timeline()
       .fromTo(".thread", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.05, ease: "power2.inOut" }, 0)
       .fromTo(".crest", { opacity: 0, y: 14, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" }, 0.15);
-    gate().then(() => {
+    gate(need.current).then(() => {
       if (dead) return;
       tl = gsap.timeline({ onComplete: () => { lenis?.start(); onDone(); } });
       tl.to(curtain, { opacity: 1, duration: 0.3, ease: "power1.inOut" }, 0)

@@ -46,7 +46,7 @@ function Site() {
     let dead = false, stop: (() => void) | undefined;
     stopRef.current = () => { dead = true; stop?.(); };
     // the script's clock starts when the curtain does, so no step runs over an unloaded photo
-    gate().then(() => { if (!dead) stop = runTour(bagRef.current, () => { stopRef.current = null; setTouring(false); }); });
+    gate(true).then(() => { if (!dead) stop = runTour(bagRef.current, () => { stopRef.current = null; setTouring(false); }); });
   }, []);
   const play = () => { setTouring(true); setShowIntro(true); setIntro((n) => n + 1); begin(); };
 
@@ -95,7 +95,7 @@ function Site() {
       </main>
       <Footer />
       <BagDrawer />
-      {ready && showIntro ? <Intro key={intro} onDone={introDone} /> : null}
+      {ready && showIntro ? <Intro key={intro} full={touring} onDone={introDone} /> : null}
       {!touring && !showIntro && !bag.open && atTop ? (
         <button onClick={play} className="fixed right-4 bottom-12 z-50 flex items-center gap-2 rounded-full border border-gold/60 bg-espresso/85 px-4 py-2.5 text-xs font-bold text-ivory shadow-xl backdrop-blur-md">
           <Play size={13} fill="currentColor" /> Play Demo Tour
