@@ -38,7 +38,7 @@ export default function Ribbon({ spin, onFront }: { spin: MutableRefObject<Spin>
             <div key={f.img} className="ribbon-face" style={{ transform: `rotateY(${i * DEG}deg) translateZ(var(--r))` }}>
               <div className="ribbon-zari" style={{ backgroundImage: `url(${img("zari-crimson")})` }} />
               <div className="ribbon-shot">
-                <img src={img(f.img)} alt="" draggable={false} style={{ objectPosition: `50% ${f.pos * 100}%` }} />
+                <img src={img(f.img.replace("saree-hero", "ring"))} fetchPriority="high" alt="" draggable={false} style={{ objectPosition: `50% ${f.pos * 100}%` }} />
               </div>
               <div className="ribbon-zari -scale-y-100" style={{ backgroundImage: `url(${img("zari-crimson")})` }} />
             </div>

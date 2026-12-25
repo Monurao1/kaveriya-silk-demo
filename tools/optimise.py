@@ -15,3 +15,9 @@ for f in glob.glob(os.path.join(out, "saree-*.webp")):
         continue
     im.thumbnail((side, side), Image.LANCZOS)
     im.save(f, quality=q, method=6)
+
+# small copies for the turning ribbon, so its panels fill at once even on a slow line
+for c in "magenta mustard teal ivory crimson navy saffron violet emerald rose".split():
+    im = Image.open(os.path.join(out, f"saree-hero-{c}.png")).convert("RGB")
+    im.thumbnail((640, 640), Image.LANCZOS)
+    im.save(os.path.join(out, f"ring-{c}.webp"), quality=76, method=6)
