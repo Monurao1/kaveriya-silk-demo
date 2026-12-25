@@ -15,5 +15,5 @@ const preload = () => (all ??= Promise.all([
   ...NAMES.map((n) => new Promise((done) => { const i = new Image(); i.onload = i.onerror = done; i.src = img(n); })),
 ]));
 
-/** resolves once every photo is in (or after 15s on a very slow line), never before the crest has had its moment */
-export const gate = () => Promise.all([Promise.race([preload(), wait(15000)]), wait(1100)]);
+/** resolves once every photo is in (or after 30s on a very slow line), never before the crest has had its moment */
+export const gate = () => Promise.all([Promise.race([preload(), wait(30000)]), wait(1100)]);
