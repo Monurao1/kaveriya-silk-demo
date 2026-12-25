@@ -37,6 +37,9 @@ void main(){
   // real woven border along the hem, and a gold edge once the halves start to part
   vec2 zuv = vec2(vUv.x * uRep + vSlope * 0.035, (vUv.y - 0.072) / 0.15);
   if (zuv.y > 0.0 && zuv.y < 1.0) col = texture2D(uZari, zuv).rgb * (0.3 + diff * 0.95) + spec * 0.22;
+  float trim = (vUv.x - 0.885) / 0.095;
+  if (trim > 0.0 && trim < 1.0) col = texture2D(uZari, vec2(vUv.y * uRep * 0.95, trim)).rgb * (0.42 + diff * 0.85) + spec * 0.25;
+  col = mix(col, vec3(0.83, 0.686, 0.216) * (0.55 + diff * 0.6), step(abs(vUv.x - 0.878), 0.0016) + step(abs(vUv.x - 0.987), 0.0016));
   float rules = step(abs(vUv.y - 0.064), 0.0015) + step(abs(vUv.y - 0.232), 0.0015);
   float edge = (step(0.988, vUv.x) + step(abs(vUv.x - 0.976), 0.0012)) * smoothstep(0.0, 0.14, uOpen);
   vec3 gilt = vec3(0.83, 0.686, 0.216) * (0.55 + diff * 0.6) + spec * 0.6;

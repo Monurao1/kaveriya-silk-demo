@@ -13,16 +13,18 @@ const load = (src: string) => new Promise<HTMLImageElement | null>((done) => {
 
 /** one long woven strip: zari selvedge top and bottom, portraits set into the silk */
 function weaveStrip() {
-  const c = document.createElement("canvas"); c.width = PW * N; c.height = CH;
+  const k = window.innerWidth < 800 ? 0.58 : 1;
+  const c = document.createElement("canvas"); c.width = Math.round(PW * N * k); c.height = Math.round(CH * k);
   const g = c.getContext("2d")!;
-  g.fillStyle = "#5c0a1a"; g.fillRect(0, 0, c.width, CH);
+  g.scale(k, k);
+  g.fillStyle = "#5c0a1a"; g.fillRect(0, 0, PW * N, CH);
   const tex = new THREE.CanvasTexture(c);
   tex.anisotropy = 8; tex.wrapS = THREE.RepeatWrapping;
   const sources = [img("zari-crimson"), img("zari-butta"), ...RIBBON.map((f) => img(f.img))];
   Promise.all(sources.map(load)).then(([zari, butta, ...shots]) => {
     const bh = 148;
     if (zari) {
-      const bw = c.width / 22, sh = zari.height * 0.36; // whole number of tiles, so the loop has no seam
+      const bw = (PW * N) / 22, sh = zari.height * 0.36; // whole number of tiles, so the loop has no seam
       for (const flip of [false, true]) {
         for (let k = 0; k < 22; k++) {
           g.save();
@@ -43,7 +45,7 @@ function weaveStrip() {
       g.strokeStyle = "#e2c25a"; g.lineWidth = 6; g.strokeRect(x - 6, y - 6, w + 12, h + 12);
       g.lineWidth = 2; g.strokeRect(x - 20, y - 20, w + 40, h + 40);
     });
-    if (butta) for (let i = 0; i <= N; i++) for (const y of [300, 500, 700]) for (const dx of [0, c.width]) g.drawImage(butta, i * PW - 38 + (i === N ? -dx : 0), y - 48, 76, 96);
+    if (butta) for (let i = 0; i <= N; i++) for (const y of [300, 500, 700]) for (const dx of [0, PW * N]) g.drawImage(butta, i * PW - 38 + (i === N ? -dx : 0), y - 48, 76, 96);
     tex.needsUpdate = true;
   });
   return tex;

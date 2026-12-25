@@ -6,7 +6,7 @@ import { img } from "../data";
 
 const THREAD = "M-20 330 C 140 200, 230 430, 350 320 S 470 90, 340 120 S 300 260, 430 300 S 640 390, 720 260 S 880 150, 1020 230";
 
-/** thread and crest on ivory, then the velvet curtain parts. ~3.2s */
+/** thread and crest on ivory, then the velvet curtain parts. ~2.6s */
 export default function Intro({ onDone }: { onDone: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -20,18 +20,18 @@ export default function Intro({ onDone }: { onDone: () => void }) {
     gsap.set(curtain, { opacity: 0 });
     const ready = Promise.all([
       document.fonts.ready,
-      ...["magenta", "crimson", "teal", "emerald"].map((c) => {
+      ...["magenta", "crimson", "mustard", "teal", "violet", "emerald"].map((c) => {
         const i = new Image(); i.src = img(`saree-hero-${c}-cut`); return i.decode().catch(() => {});
       }),
     ]);
     ready.then(() => {
       if (dead) return;
       tl = gsap.timeline({ onComplete: () => { lenis?.start(); onDone(); } });
-      tl.fromTo(".thread", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.4, ease: "power2.inOut" }, 0)
-        .fromTo(".crest", { opacity: 0, y: 14, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.9, ease: "power3.out" }, 0.3)
-        .to(curtain, { opacity: 1, duration: 0.45, ease: "power1.inOut" }, 1.55)
-        .set(card.current, { display: "none" }, 2.05)
-        .to(open.current, { v: 1, duration: 1.5, ease: "power2.inOut" }, 2.2);
+      tl.fromTo(".thread", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.05, ease: "power2.inOut" }, 0)
+        .fromTo(".crest", { opacity: 0, y: 14, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" }, 0.15)
+        .to(curtain, { opacity: 1, duration: 0.3, ease: "power1.inOut" }, 1.1)
+        .set(card.current, { display: "none" }, 1.45)
+        .to(open.current, { v: 1, duration: 1.05, ease: "power3.out" }, 1.55);
     });
     return () => { dead = true; tl?.kill(); lenis?.start(); };
   }, [onDone]);

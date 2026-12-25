@@ -12,7 +12,7 @@ export default function Hero() {
   useEffect(() => { actions.hero = (n = 0) => setI(n); }, []);
   return (
     <section id="hero" data-nav="dark" className="screen h-[100svh] min-h-[620px] text-ivory">
-      <Silk base={s.base} lit={s.lit} zari={`zari-${s.id}`} />
+      <Silk base={s.base} lit={s.lit} gold={s.gold} zari={s.zari} />
       <div aria-hidden className="absolute left-1/2 top-[20svh] h-[100svh] w-[min(640px,86vw)] -translate-x-1/2 rounded-t-full border border-gold/35 shadow-[inset_0_0_0_14px_rgba(212,175,55,0.07)]" />
       <h1 className="pointer-events-none absolute inset-0 m-0 font-serif font-semibold leading-[0.86] drop-shadow-[0_12px_28px_rgba(0,0,0,0.55)]">
         <span className="gold-text absolute left-4 top-[84px] pr-3 pb-3 text-[clamp(68px,min(13vw,23svh),240px)] md:left-[3.5vw] md:top-[15svh]">Silk <br className="hidden md:block" />for the</span>
@@ -41,11 +41,12 @@ export default function Hero() {
             Add <ArrowRight size={15} />
           </button>
         </div>
-        <div role="radiogroup" aria-label="Silk colour" className="order-1 flex justify-center gap-2 md:order-2">
+        <div role="radiogroup" aria-label="Silk colour" className="order-1 flex flex-wrap items-center justify-center gap-2 md:order-2 md:max-w-[330px] md:justify-end">
           {SILKS.map((c, n) => (
-            <button key={c.id} role="radio" aria-checked={n === i} onClick={() => setI(n)}
-              className={`flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold backdrop-blur-md transition ${n === i ? "border-goldsoft bg-black/45 text-ivory" : "border-white/20 bg-black/20 text-ivory/70"}`}>
-              <span className="h-3 w-3 rounded-full" style={{ background: c.dot }} />{c.pill}
+            <button key={c.id} role="radio" aria-checked={n === i} aria-label={c.name} onClick={() => setI(n)}
+              className={`flex items-center gap-2 rounded-full border p-2.5 text-xs font-semibold backdrop-blur-md transition md:px-3 md:py-2 ${n === i ? "border-goldsoft bg-black/45 px-3.5 text-ivory" : "border-white/20 bg-black/20 text-ivory/70"}`}>
+              <span className="h-3.5 w-3.5 rounded-full ring-1 ring-white/40" style={{ background: c.dot }} />
+              <span className={n === i ? "" : "max-md:hidden"}>{c.pill}</span>
             </button>
           ))}
         </div>

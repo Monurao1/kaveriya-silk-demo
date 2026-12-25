@@ -51,4 +51,10 @@ html.reel-mode { scrollbar-width: none; }
 
 @keyframes sway { 0%, 100% { rotate: -0.7deg; } 50% { rotate: 0.7deg; } }
 @keyframes drift { from { object-position: var(--o0); transform: scale(var(--s0)); transform-origin: var(--o0); } to { object-position: var(--o1); transform: scale(var(--s1)); transform-origin: var(--o1); } }
+/* a soft band of light crossing the silk */
+.sheen { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; background: linear-gradient(112deg, transparent 38%, rgba(255,236,180,.95) 49%, rgba(255,255,255,.35) 53%, transparent 64%); background-size: 320% 100%; animation: sheen 4.2s ease-in-out infinite; }
+@keyframes sheen { from { background-position: 115% 0; } 70%, to { background-position: -15% 0; } }
+
 @keyframes fill { from { width: 0; } to { width: 100%; } }
+
+.bridal-photo, .foot-in { will-change: transform; }

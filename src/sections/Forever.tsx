@@ -4,15 +4,16 @@ import { img, inr } from "../data";
 import { actions } from "../lib/scroll";
 import { useBag } from "../store";
 
-type Card = { id: string; name: string; price: number; kind: string; bg: string; zari: string; image: string; cut?: boolean; pos?: string; size?: string };
+type Card = { id: string; name: string; price: number; kind: string; bg: string; zari: string; image: string; cut?: boolean; pos?: string };
 const CARDS: Card[] = [
+  { id: "f-mustard", name: "Golden Muhurtham", price: 27400, kind: "Kanjivaram", bg: "#14505c", zari: "crimson", image: "saree-hero-mustard-cut", cut: true },
+  { id: "f-rose", name: "Gulabi Organza", price: 17800, kind: "Soft Silk", bg: "#56203a", zari: "magenta", image: "saree-hero-rose-cut", cut: true },
+  { id: "f-violet", name: "Violet Brocade", price: 26200, kind: "Banarasi", bg: "#a7741a", zari: "violet", image: "saree-hero-violet-cut", cut: true },
+  { id: "f-saffron", name: "Kesari Paithani", price: 28900, kind: "Bridal", bg: "#0f4a39", zari: "emerald", image: "saree-hero-saffron-cut", cut: true },
+  { id: "f-ivory", name: "Kasavu Temple Ivory", price: 21600, kind: "Kanjivaram", bg: "#6d0f20", zari: "crimson", image: "saree-hero-ivory-cut", cut: true },
+  { id: "f-navy", name: "Neelambari Zari", price: 25400, kind: "Banarasi", bg: "#c49a5a", zari: "teal", image: "saree-hero-navy-cut", cut: true },
   { id: "f-magenta", name: "Kanchi Rani Silk", price: 18900, kind: "Kanjivaram", bg: "#b98416", zari: "crimson", image: "saree-hero-magenta-cut", cut: true },
-  { id: "f-teal", name: "Mayil Monsoon", price: 19800, kind: "Soft Silk", bg: "#7a1a4d", zari: "violet", image: "saree-hero-teal-cut", cut: true },
-  { id: "f-crimson", name: "Sindoor Banarasi", price: 24500, kind: "Banarasi", bg: "#0e5b66", zari: "teal", image: "saree-hero-crimson-cut", cut: true },
   { id: "f-bridal", name: "Manjal Kalyanam", price: 42500, kind: "Bridal", bg: "#4d0814", zari: "crimson", image: "saree-bridal-temple", pos: "52% 40%" },
-  { id: "f-emerald", name: "Pachai Temple Silk", price: 22400, kind: "Kanjivaram", bg: "#a3401a", zari: "emerald", image: "saree-hero-emerald-cut", cut: true },
-  { id: "f-violet", name: "Nilavu Violet Butta", price: 23800, kind: "Banarasi", bg: "#e9dcc3", zari: "violet", image: "saree-rail-flat", pos: "90% 62%", size: "auto 165%" },
-  { id: "f-mustard", name: "Manjal Zari Brocade", price: 27600, kind: "Bridal", bg: "#e9dcc3", zari: "emerald", image: "saree-rail-flat", pos: "56% 62%", size: "auto 165%" },
 ];
 const FILTERS = ["All", "Kanjivaram", "Banarasi", "Bridal", "Under ₹25,000"];
 
@@ -51,8 +52,8 @@ export default function Forever() {
           if (d > n / 2) d -= n;
           return (
             <article key={c.id} onClick={() => setAt(i)} className="absolute top-0 left-1/2 h-full w-[min(62vw,37svh)] overflow-hidden rounded-[22px] border-2 border-gold shadow-[0_28px_40px_-22px_rgba(50,20,10,0.75)] transition-all duration-700 ease-[cubic-bezier(.22,1,.36,1)]"
-              style={{ transform: `translateX(calc(-50% + ${d * 104}%)) rotate(${d * 3.5}deg) translateY(${Math.abs(d) * 22}px) scale(${d ? 0.9 : 1})`, opacity: Math.abs(d) > 2 ? 0 : 1, zIndex: 10 - Math.abs(d), background: c.size ? `url(${img(c.image)}) ${c.pos} / ${c.size}` : `url(${img("zari-butta")}) 0 0 / 46px 58px, radial-gradient(circle at 50% 30%, rgba(255,255,255,.22), transparent 70%), ${c.bg}` }}>
-              {!c.size ? <img src={img(c.image)} alt={c.name} draggable={false} loading="lazy" className={c.cut ? "absolute bottom-[15%] left-1/2 h-[82%] max-w-none -translate-x-1/2 drop-shadow-[0_10px_14px_rgba(0,0,0,0.4)]" : "absolute inset-0 h-full w-full object-cover"} style={{ objectPosition: c.pos }} /> : null}
+              style={{ transform: `translateX(calc(-50% + ${d * 104}%)) rotate(${d * 3.5}deg) translateY(${Math.abs(d) * 22}px) scale(${d ? 0.9 : 1})`, opacity: Math.abs(d) > 2 ? 0 : 1, zIndex: 10 - Math.abs(d), background: `url(${img("zari-butta")}) 0 0 / 46px 58px, radial-gradient(circle at 50% 30%, rgba(255,255,255,.22), transparent 70%), ${c.bg}` }}>
+              <img src={img(c.image)} alt={c.name} draggable={false} loading="lazy" className={c.cut ? "absolute bottom-[15%] left-1/2 h-[82%] max-w-none -translate-x-1/2 drop-shadow-[0_10px_14px_rgba(0,0,0,0.4)]" : "absolute inset-0 h-full w-full object-cover"} style={{ objectPosition: c.pos }} />
               <div className="absolute inset-x-0 bottom-0 border-t-2 border-gold bg-velvet/95 p-3 pb-6 text-ivory">
                 <div className="truncate font-serif text-xl font-semibold leading-tight">{c.name}</div>
                 <div className="mt-0.5 flex items-center justify-between text-sm font-bold text-goldsoft">

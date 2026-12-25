@@ -20,7 +20,7 @@ export default function Loom() {
   const { add, setOpen } = useBag();
   const addWeave = () => {
     const names = c.map((n) => COLOURS[n].name);
-    add({ id: `weave-${c.join("")}`, name: `Custom Weave: ${names[0]} body, ${names[1]} border, ${names[2]} pallu`, price, image: "saree-loom-customizer", pos: "58% 55%" });
+    add({ id: `weave-${c.join("")}`, name: `Custom Weave · ${names.join(" / ")}`, price, image: "saree-loom-customizer", pos: "58% 55%" });
     setOpen(true);
   };
   const addRef = useRef(addWeave);

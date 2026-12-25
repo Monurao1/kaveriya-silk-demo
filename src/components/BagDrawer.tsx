@@ -21,7 +21,7 @@ export default function BagDrawer() {
     <>
       <div onClick={() => setOpen(false)} className={`fixed inset-0 z-[60] bg-black/45 transition-opacity duration-500 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`} />
       <aside aria-label="Your Bag" aria-hidden={!open} data-lenis-prevent
-        className={`fixed inset-y-0 right-0 z-[61] flex w-[min(430px,92vw)] flex-col bg-ivory/90 text-ink shadow-2xl backdrop-blur-2xl transition-[transform,visibility] duration-700 ease-[cubic-bezier(.22,1,.36,1)] ${open ? "visible translate-x-0" : "invisible translate-x-full"}`}>
+        className={`fixed inset-y-0 right-0 z-[61] flex w-[min(430px,92vw)] flex-col bg-ivory/90 text-ink shadow-2xl backdrop-blur-2xl after:absolute after:inset-y-0 after:left-full after:w-10 after:bg-ivory/90 transition-[transform,visibility] duration-700 ease-[cubic-bezier(.3,1.14,.4,1)] ${open ? "visible translate-x-0" : "invisible translate-x-full"}`}>
         <div className="flex items-center justify-between border-b border-ink/10 px-6 py-5">
           <h2 className="m-0 font-serif text-3xl font-semibold">Your Bag <span className="text-lg text-ink/50">({count})</span></h2>
           <button aria-label="Close bag" onClick={() => setOpen(false)} className="rounded-full p-2 hover:bg-ink/5"><X size={20} /></button>
@@ -30,7 +30,7 @@ export default function BagDrawer() {
           {items.length === 0 ? <li className="py-16 text-center text-sm text-ink/55">Your bag is empty.<br />Choose a drape to begin.</li> : null}
           {items.map((it) => (
             <li key={it.id} className="flex gap-4 border-b border-ink/10 py-4">
-              <img src={img(it.image)} alt="" className="h-24 w-[72px] shrink-0 rounded-lg object-cover" style={{ objectPosition: it.pos }} />
+              <img src={img(it.image)} alt="" className={`h-24 w-[72px] shrink-0 rounded-lg ${it.image.startsWith("acc-") ? "bg-white object-contain p-1" : "object-cover"}`} style={{ objectPosition: it.pos }} />
               <div className="min-w-0 flex-1">
                 <div className="font-serif text-xl font-semibold leading-tight">{it.name}</div>
                 <div className="mt-1 text-sm font-bold">{inr(it.price * it.qty)}</div>

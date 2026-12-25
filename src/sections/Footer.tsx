@@ -36,7 +36,7 @@ export default function Footer() {
           {LINKS.map(([label, to]) => <a key={to} href={to} onClick={(e) => { e.preventDefault(); lenis?.scrollTo(to); }} className="text-ivory/80 no-underline hover:text-goldsoft">{label}</a>)}
         </nav>
       </div>
-      <a className="foot-in absolute bottom-6 text-xs text-ivory/65 no-underline hover:text-goldsoft" href="https://brandzivio.com" target="_blank" rel="noreferrer">Crafted by Brandzivio · brandzivio.com</a>
+      <a className="foot-in absolute bottom-6 rounded-full bg-espresso/85 px-4 py-2 text-xs whitespace-nowrap text-ivory/90 no-underline hover:text-goldsoft" href="https://brandzivio.com" target="_blank" rel="noreferrer">Crafted by Brandzivio · brandzivio.com</a>
     </footer>
   );
 }

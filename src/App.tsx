@@ -93,7 +93,7 @@ function Site() {
       <BagDrawer />
       {ready && showIntro ? <Intro key={intro} onDone={introDone} /> : null}
       {!touring && !showIntro && !bag.open && atTop ? (
-        <button onClick={play} className="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full border border-gold/60 bg-espresso/85 px-4 py-2.5 text-xs font-bold text-ivory shadow-xl backdrop-blur-md">
+        <button onClick={play} className="fixed right-4 bottom-12 z-50 flex md:bottom-4 items-center gap-2 rounded-full border border-gold/60 bg-espresso/85 px-4 py-2.5 text-xs font-bold text-ivory shadow-xl backdrop-blur-md">
           <Play size={13} fill="currentColor" /> Play Demo Tour
         </button>
       ) : null}

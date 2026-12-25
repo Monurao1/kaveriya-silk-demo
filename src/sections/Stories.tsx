@@ -6,14 +6,15 @@ import { useBag } from "../store";
 
 /* each story is a slow camera move across one photograph */
 const STORIES = [
-  { id: "s-crimson", title: "Sindoor Banarasi", price: 24500, image: "saree-hero-crimson", from: ["50% 20%", 2.3], to: ["50% 70%", 1.5] },
-  { id: "s-bridal", title: "Kalyanam Pattu", price: 42500, image: "saree-bridal-temple", from: ["52% 30%", 2], to: ["52% 45%", 1.05] },
-  { id: "s-magenta", title: "Rani Shot Silk", price: 18900, image: "saree-hero-magenta", from: ["50% 85%", 2.2], to: ["50% 18%", 2] },
-  { id: "s-teal", title: "Monsoon Teal", price: 19800, image: "saree-hero-teal", from: ["44% 60%", 1.3], to: ["50% 30%", 2.4] },
-  { id: "s-emerald", title: "Temple Emerald", price: 22400, image: "saree-hero-emerald", from: ["58% 75%", 2.4], to: ["50% 40%", 1.2] },
+  { id: "s-violet", title: "Violet Banarasi", price: 26200, image: "saree-hero-violet", from: ["46% 18%", 1.45], to: ["56% 46%", 1.14] },
+  { id: "s-ivory", title: "Temple Kasavu", price: 21600, image: "saree-hero-ivory", from: ["56% 48%", 1.14], to: ["44% 18%", 1.48] },
+  { id: "s-saffron", title: "Kesari Paithani", price: 28900, image: "saree-hero-saffron", from: ["62% 40%", 1.2], to: ["42% 24%", 1.36] },
+  { id: "s-navy", title: "Neelambari Zari", price: 25400, image: "saree-hero-navy", from: ["42% 24%", 1.36], to: ["60% 44%", 1.16] },
+  { id: "s-rose", title: "Gulabi Organza", price: 17800, image: "saree-hero-rose", from: ["58% 46%", 1.15], to: ["44% 20%", 1.42] },
+  { id: "s-mustard", title: "Golden Muhurtham", price: 27400, image: "saree-hero-mustard", from: ["52% 18%", 1.46], to: ["46% 45%", 1.15] },
 ] as const;
 const motion = (s: (typeof STORIES)[number], seconds: number) => ({
-  "--o0": s.from[0], "--s0": s.from[1], "--o1": s.to[0], "--s1": s.to[1], animation: `drift ${seconds}s ease-in-out infinite alternate`,
+  "--o0": s.from[0], "--s0": s.from[1], "--o1": s.to[0], "--s1": s.to[1], animation: `drift ${seconds}s ease-in-out ${-seconds * 0.35}s infinite alternate`,
 }) as unknown as CSSProperties;
 
 export default function Stories() {
@@ -37,8 +38,9 @@ export default function Stories() {
       <h2 className="m-0 px-4 text-center font-serif text-[clamp(44px,6vw,86px)] font-medium leading-none">Silk, <em className="gold-text pr-2">in motion.</em></h2>
       <div data-lenis-prevent-touch className="mt-8 flex snap-x gap-3 overflow-x-auto px-[10vw] pb-3 [scrollbar-width:none] md:justify-center md:gap-5 md:px-6">
         {STORIES.map((c, n) => (
-          <button key={c.id} aria-label={`Play ${c.title}`} onClick={() => setOpen(n)} className="relative aspect-[9/16] h-[52svh] shrink-0 snap-center overflow-hidden rounded-2xl border border-gold/50 p-0 text-left text-ivory transition-transform hover:-translate-y-2 md:h-[min(56svh,32vw)]">
-            <img src={img(c.image)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={motion(c, 6 + n)} />
+          <button key={c.id} aria-label={`Play ${c.title}`} onClick={() => setOpen(n)} className="relative aspect-[9/16] h-[52svh] shrink-0 snap-center overflow-hidden rounded-2xl border border-gold/50 p-0 text-left text-ivory transition-transform hover:-translate-y-2 md:h-[min(56svh,24vw)]">
+            <img src={img(c.image)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={motion(c, 6 + n * 0.6)} />
+            <span aria-hidden className="sheen" style={{ animationDelay: `${-n * 0.7}s` }} />
             <span className="absolute inset-0 bg-gradient-to-t from-black/85 to-transparent to-50%" />
             <span className="absolute top-1/2 left-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/25 backdrop-blur-md"><Play size={18} fill="currentColor" /></span>
             <span className="absolute inset-x-3 bottom-3 font-serif text-xl font-semibold leading-tight">{c.title}<span className="block font-sans text-xs text-goldsoft">{inr(c.price)}</span></span>
@@ -49,6 +51,7 @@ export default function Stories() {
         <div role="dialog" aria-label={s.title} className="fixed inset-0 z-[70] flex animate-[fadein_.4s_ease] items-center justify-center bg-black/90 backdrop-blur-xl" onClick={() => setOpen(null)}>
           <div className="relative h-[92svh] max-w-[94vw] overflow-hidden rounded-3xl" style={{ aspectRatio: "9 / 16" }} onClick={(e) => e.stopPropagation()}>
             <img key={s.id} src={img(s.image)} alt={s.title} className="absolute inset-0 h-full w-full object-cover" style={{ ...motion(s, 4), animationIterationCount: 1, animationFillMode: "forwards" }} />
+            <div aria-hidden className="sheen" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 to-transparent to-40%" />
             <div className="absolute inset-x-3 top-3 flex gap-1">
               {STORIES.map((c, n) => <span key={c.id} className="h-1 flex-1 overflow-hidden rounded bg-white/30"><span key={`${open}-${n}`} className="block h-full bg-white" style={n === open ? { animation: "fill 4s linear forwards" } : { width: n < open ? "100%" : 0 }} /></span>)}
