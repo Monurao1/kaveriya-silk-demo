@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import Curtain from "./Curtain";
 import { lenis } from "../lib/scroll";
-import { img } from "../data";
+import { gate } from "../lib/preload";
 
 const THREAD = "M-20 330 C 140 200, 230 430, 350 320 S 470 90, 340 120 S 300 260, 430 300 S 640 390, 720 260 S 880 150, 1020 230";
 
@@ -18,22 +18,18 @@ export default function Intro({ onDone }: { onDone: () => void }) {
     lenis?.scrollTo(0, { immediate: true, force: true });
     const curtain = root.current!.querySelector(".curtain");
     gsap.set(curtain, { opacity: 0 });
-    const ready = Promise.all([
-      document.fonts.ready,
-      ...["magenta", "crimson", "mustard", "teal", "violet", "emerald"].map((c) => {
-        const i = new Image(); i.src = img(`saree-hero-${c}-cut`); return i.decode().catch(() => {});
-      }),
-    ]);
-    ready.then(() => {
+    // the crest draws at once; the curtain waits until the photos behind it have loaded
+    const head = gsap.timeline()
+      .fromTo(".thread", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.05, ease: "power2.inOut" }, 0)
+      .fromTo(".crest", { opacity: 0, y: 14, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" }, 0.15);
+    gate().then(() => {
       if (dead) return;
       tl = gsap.timeline({ onComplete: () => { lenis?.start(); onDone(); } });
-      tl.fromTo(".thread", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.05, ease: "power2.inOut" }, 0)
-        .fromTo(".crest", { opacity: 0, y: 14, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" }, 0.15)
-        .to(curtain, { opacity: 1, duration: 0.3, ease: "power1.inOut" }, 1.1)
-        .set(card.current, { display: "none" }, 1.45)
-        .to(open.current, { v: 1, duration: 1.05, ease: "power3.out" }, 1.55);
+      tl.to(curtain, { opacity: 1, duration: 0.3, ease: "power1.inOut" }, 0)
+        .set(card.current, { display: "none" }, 0.35)
+        .to(open.current, { v: 1, duration: 1.05, ease: "power3.out" }, 0.45);
     });
-    return () => { dead = true; tl?.kill(); lenis?.start(); };
+    return () => { dead = true; head.kill(); tl?.kill(); lenis?.start(); };
   }, [onDone]);
   return (
     <div ref={root} className="fixed inset-0 z-[80]">

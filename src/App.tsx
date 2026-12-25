@@ -1,3 +1,4 @@
+import { gate } from "./lib/preload";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -42,7 +43,10 @@ function Site() {
   const begin = useCallback(() => {
     stopRef.current?.();
     resetStage(bagRef.current);
-    stopRef.current = runTour(bagRef.current, () => { stopRef.current = null; setTouring(false); });
+    let dead = false, stop: (() => void) | undefined;
+    stopRef.current = () => { dead = true; stop?.(); };
+    // the script's clock starts when the curtain does, so no step runs over an unloaded photo
+    gate().then(() => { if (!dead) stop = runTour(bagRef.current, () => { stopRef.current = null; setTouring(false); }); });
   }, []);
   const play = () => { setTouring(true); setShowIntro(true); setIntro((n) => n + 1); begin(); };
 
