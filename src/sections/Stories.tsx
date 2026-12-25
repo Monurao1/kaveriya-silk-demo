@@ -1,0 +1,67 @@
+import { useEffect, useState, type CSSProperties } from "react";
+import { Play, X } from "lucide-react";
+import { img, inr } from "../data";
+import { actions, lenis } from "../lib/scroll";
+import { useBag } from "../store";
+
+/* each story is a slow camera move across one photograph */
+const STORIES = [
+  { id: "s-crimson", title: "Sindoor Banarasi", price: 24500, image: "saree-hero-crimson", from: ["50% 20%", 2.3], to: ["50% 70%", 1.5] },
+  { id: "s-bridal", title: "Kalyanam Pattu", price: 42500, image: "saree-bridal-temple", from: ["52% 30%", 2], to: ["52% 45%", 1.05] },
+  { id: "s-magenta", title: "Rani Shot Silk", price: 18900, image: "saree-hero-magenta", from: ["50% 85%", 2.2], to: ["50% 18%", 2] },
+  { id: "s-teal", title: "Monsoon Teal", price: 19800, image: "saree-hero-teal", from: ["44% 60%", 1.3], to: ["50% 30%", 2.4] },
+  { id: "s-emerald", title: "Temple Emerald", price: 22400, image: "saree-hero-emerald", from: ["58% 75%", 2.4], to: ["50% 40%", 1.2] },
+] as const;
+const motion = (s: (typeof STORIES)[number], seconds: number) => ({
+  "--o0": s.from[0], "--s0": s.from[1], "--o1": s.to[0], "--s1": s.to[1], animation: `drift ${seconds}s ease-in-out infinite alternate`,
+}) as unknown as CSSProperties;
+
+export default function Stories() {
+  const [open, setOpen] = useState<number | null>(null);
+  const { add, notify } = useBag();
+  useEffect(() => {
+    actions.story = (n = 1) => setOpen(n);
+    actions.storyClose = () => setOpen(null);
+  }, []);
+  useEffect(() => {
+    if (open === null) return;
+    lenis?.stop();
+    const next = window.setTimeout(() => setOpen((v) => (v === null ? v : (v + 1) % STORIES.length)), 4000);
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); };
+    window.addEventListener("keydown", key);
+    return () => { window.clearTimeout(next); window.removeEventListener("keydown", key); lenis?.start(); };
+  }, [open]);
+  const s = open === null ? null : STORIES[open];
+  return (
+    <section id="stories" data-nav="dark" className="screen flex h-[100svh] min-h-[620px] flex-col justify-center bg-espresso text-ivory">
+      <h2 className="m-0 px-4 text-center font-serif text-[clamp(44px,6vw,86px)] font-medium leading-none">Silk, <em className="gold-text pr-2">in motion.</em></h2>
+      <div data-lenis-prevent-touch className="mt-8 flex snap-x gap-3 overflow-x-auto px-[10vw] pb-3 [scrollbar-width:none] md:justify-center md:gap-5 md:px-6">
+        {STORIES.map((c, n) => (
+          <button key={c.id} aria-label={`Play ${c.title}`} onClick={() => setOpen(n)} className="relative aspect-[9/16] h-[52svh] shrink-0 snap-center overflow-hidden rounded-2xl border border-gold/50 p-0 text-left text-ivory transition-transform hover:-translate-y-2 md:h-[min(56svh,32vw)]">
+            <img src={img(c.image)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={motion(c, 6 + n)} />
+            <span className="absolute inset-0 bg-gradient-to-t from-black/85 to-transparent to-50%" />
+            <span className="absolute top-1/2 left-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/25 backdrop-blur-md"><Play size={18} fill="currentColor" /></span>
+            <span className="absolute inset-x-3 bottom-3 font-serif text-xl font-semibold leading-tight">{c.title}<span className="block font-sans text-xs text-goldsoft">{inr(c.price)}</span></span>
+          </button>
+        ))}
+      </div>
+      {s && open !== null ? (
+        <div role="dialog" aria-label={s.title} className="fixed inset-0 z-[70] flex animate-[fadein_.4s_ease] items-center justify-center bg-black/90 backdrop-blur-xl" onClick={() => setOpen(null)}>
+          <div className="relative h-[92svh] max-w-[94vw] overflow-hidden rounded-3xl" style={{ aspectRatio: "9 / 16" }} onClick={(e) => e.stopPropagation()}>
+            <img key={s.id} src={img(s.image)} alt={s.title} className="absolute inset-0 h-full w-full object-cover" style={{ ...motion(s, 4), animationIterationCount: 1, animationFillMode: "forwards" }} />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 to-transparent to-40%" />
+            <div className="absolute inset-x-3 top-3 flex gap-1">
+              {STORIES.map((c, n) => <span key={c.id} className="h-1 flex-1 overflow-hidden rounded bg-white/30"><span key={`${open}-${n}`} className="block h-full bg-white" style={n === open ? { animation: "fill 4s linear forwards" } : { width: n < open ? "100%" : 0 }} /></span>)}
+            </div>
+            <button aria-label="Close story" onClick={() => setOpen(null)} className="absolute top-7 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/40"><X size={18} /></button>
+            <button aria-label="Next story" onClick={() => setOpen((open + 1) % STORIES.length)} className="absolute top-20 right-0 bottom-28 w-1/2 bg-transparent" />
+            <div className="absolute inset-x-4 bottom-5 flex items-end justify-between gap-3">
+              <div><div className="font-serif text-3xl font-semibold leading-tight">{s.title}</div><div className="font-bold text-goldsoft">{inr(s.price)}</div></div>
+              <button className="shrink-0 rounded-full bg-gold px-5 py-3 text-xs font-bold text-espresso" onClick={() => { add({ id: s.id, name: s.title, price: s.price, image: s.image, pos: "50% 45%" }); notify(`${s.title} added to your bag`); }}>Add to Bag</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}

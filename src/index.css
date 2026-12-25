@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #faf6f0;
+  --color-velvet: #4d0814;
+  --color-espresso: #160508;
+  --color-gold: #d4af37;
+  --color-goldsoft: #ecd58f;
+  --color-emerald-silk: #0d4a38;
+  --color-teal-silk: #0e5b66;
+  --color-ink: #2a1410;
+  --font-serif: "Cormorant Garamond", serif;
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--color-ivory); color: var(--color-ink); font-family: var(--font-sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 3px; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
+
+.screen { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; }
+.gold-text { background: linear-gradient(100deg, #9c7724, #ecd58f 30%, #b8902f 55%, #f6e3a1 76%, #a57f27); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.34em; text-transform: uppercase; }
+.zari {
+  height: 14px;
+  background:
+    linear-gradient(45deg, transparent 38%, var(--color-gold) 39% 61%, transparent 62%) 0 0 / 14px 14px,
+    linear-gradient(var(--color-gold), var(--color-gold)) top / 100% 1px no-repeat,
+    linear-gradient(var(--color-gold), var(--color-gold)) bottom / 100% 1px no-repeat;
+  opacity: 0.75;
+}
+.hairline { height: 1px; width: min(420px, 70%); background: linear-gradient(90deg, transparent, var(--color-gold), transparent); background-size: 200% 100%; animation: glint 4s linear infinite; }
+@keyframes glint { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+.btn-velvet { border-radius: 999px; background: var(--color-velvet); color: var(--color-ivory); font-weight: 600; font-size: 14px; letter-spacing: 0.02em; padding: 14px 26px; transition: transform .25s, background .25s; }
+.btn-velvet:hover { background: #6a0b1b; transform: translateY(-1px); }
+.btn-velvet:active { transform: scale(.97); }
+
+/* scalloped temple arch */
+.arch-clip { clip-path: url(#kv-arch); }
+
+.reel-mode { cursor: none; }
+.reel-mode ::-webkit-scrollbar, .reel-mode::-webkit-scrollbar { display: none; }
+html.reel-mode { scrollbar-width: none; }
+
+@keyframes fadein { from { opacity: 0.45; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@keyframes ticker { to { transform: translateX(-50%); } }
+
+@keyframes sway { 0%, 100% { rotate: -0.7deg; } 50% { rotate: 0.7deg; } }
+@keyframes drift { from { object-position: var(--o0); transform: scale(var(--s0)); transform-origin: var(--o0); } to { object-position: var(--o1); transform: scale(var(--s1)); transform-origin: var(--o1); } }
+@keyframes fill { from { width: 0; } to { width: 100%; } }
