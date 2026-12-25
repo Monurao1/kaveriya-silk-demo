@@ -15,8 +15,8 @@ export default function Hero() {
       <Silk base={s.base} lit={s.lit} zari={`zari-${s.id}`} />
       <div aria-hidden className="absolute left-1/2 top-[20svh] h-[100svh] w-[min(640px,86vw)] -translate-x-1/2 rounded-t-full border border-gold/35 shadow-[inset_0_0_0_14px_rgba(212,175,55,0.07)]" />
       <h1 className="pointer-events-none absolute inset-0 m-0 font-serif font-semibold leading-[0.86] drop-shadow-[0_12px_28px_rgba(0,0,0,0.55)]">
-        <span className="gold-text absolute left-4 top-[84px] pr-3 pb-3 text-[clamp(68px,13vw,240px)] md:left-[3.5vw] md:top-[19svh]">Silk <br className="hidden md:block" />for the</span>
-        <span className="gold-text absolute right-4 top-[calc(84px+clamp(60px,11.5vw,80px))] pr-3 pb-4 text-[clamp(84px,14vw,262px)] italic md:right-[3vw] md:top-[36svh]">divine.</span>
+        <span className="gold-text absolute left-4 top-[84px] pr-3 pb-3 text-[clamp(68px,min(13vw,23svh),240px)] md:left-[3.5vw] md:top-[15svh]">Silk <br className="hidden md:block" />for the</span>
+        <span className="gold-text absolute right-4 top-[calc(84px+clamp(60px,11.5vw,80px))] pr-3 pb-4 text-[clamp(84px,min(14vw,26svh),262px)] italic md:right-[3vw] md:top-[32svh]">divine.</span>
       </h1>
       {SILKS.map((c, n) => (
         <img key={c.id} src={img(`saree-hero-${c.id}-cut`)} alt={n === i ? `Model draped in ${c.name}` : ""}
