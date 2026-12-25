@@ -58,3 +58,14 @@ html.reel-mode { scrollbar-width: none; }
 @keyframes fill { from { width: 0; } to { width: 100%; } }
 
 .bridal-photo, .foot-in { will-change: transform; }
+
+/* "One endless saree": ten panels round a cylinder. --w is one panel, --r puts their edges together */
+@media (min-width: 768px) { .ribbon-stage.ribbon-stage { --w: 34svh; } }
+.ribbon-stage { --w: min(58vw, 29svh); --r: calc(var(--w) * 1.5388); position: absolute; inset: 0; overflow: hidden; perspective: 1800px; perspective-origin: 50% 50%;
+  background: repeating-linear-gradient(100deg, rgba(0,0,0,.28) 0, rgba(255,190,150,.07) 70px, rgba(0,0,0,.28) 150px), radial-gradient(ellipse at 60% 45%, #7a1022, #2a040b 75%); }
+.ribbon-tilt { position: absolute; left: 50%; top: 55%; width: var(--w); height: calc(var(--w) * 1.62); margin: calc(var(--w) * -0.81) 0 0 calc(var(--w) * -0.5); transform-style: preserve-3d; transform: rotateZ(-4deg) rotateX(-5deg); }
+.ribbon-ring { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+.ribbon-face { position: absolute; top: 0; bottom: 0; left: -0.5px; right: -0.5px; display: flex; flex-direction: column; background: #5c0a1a; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.ribbon-zari { height: 12%; flex: none; background-size: 50% 278%; background-position: 0 0; background-repeat: repeat-x; border-block: 2px solid #e2c25a; }
+.ribbon-shot { flex: 1; min-height: 0; margin: 4% 6%; border: 3px solid #e2c25a; outline: 1px solid rgba(226,194,90,.7); outline-offset: 4px; }
+.ribbon-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }

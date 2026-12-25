@@ -43,7 +43,7 @@ export default function Stories() {
             <span aria-hidden className="sheen" style={{ animationDelay: `${-n * 0.7}s` }} />
             <span className="absolute inset-0 bg-gradient-to-t from-black/85 to-transparent to-50%" />
             <span className="absolute top-1/2 left-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/25 backdrop-blur-md"><Play size={18} fill="currentColor" /></span>
-            <span className="absolute inset-x-3 bottom-3 font-serif text-xl font-semibold leading-tight">{c.title}<span className="block font-sans text-xs text-goldsoft">{inr(c.price)}</span></span>
+            <span className="absolute inset-x-2.5 bottom-3 whitespace-nowrap font-serif text-xl font-semibold leading-tight md:text-[clamp(13px,1.2vw,19px)]">{c.title}<span className="block font-sans text-xs text-goldsoft">{inr(c.price)}</span></span>
           </button>
         ))}
       </div>

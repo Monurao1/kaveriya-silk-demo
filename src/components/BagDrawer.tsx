@@ -63,7 +63,7 @@ export default function BagDrawer() {
           </div>
         </div>
       ) : null}
-      <div role="status" className={`pointer-events-none fixed inset-x-4 top-[68px] z-[55] mx-auto w-fit max-w-full rounded-full bg-espresso px-5 py-2.5 text-center text-[13px] font-semibold text-ivory shadow-xl transition-all duration-500 ${toast && !open ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0"}`}>{toast}</div>
+      <div role="status" className={`pointer-events-none fixed inset-x-4 top-[72px] z-[55] mx-auto flex w-fit max-w-full items-center gap-2.5 rounded-full border border-gold bg-[#1a070b] px-5 py-2.5 text-[13px] font-semibold text-[#faf6f0] shadow-[0_12px_28px_rgba(0,0,0,0.45)] transition-all duration-500 ${toast && !open ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0"}`}><Check size={15} strokeWidth={3} className="shrink-0 text-gold" />{toast}</div>
     </>
   );
 }

@@ -83,7 +83,7 @@ export default function LoomCanvas({ body, border, pallu }: { body: Dye; border:
     };
     draw();
     const io = new IntersectionObserver((e) => {
-      const on = e[0].isIntersecting;
+      const on = e[e.length - 1].isIntersecting;
       if (on && !visible) rethread(0);
       visible = on;
     }, { threshold: 0.25 });

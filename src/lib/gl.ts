@@ -17,7 +17,7 @@ export function mountGL(host: HTMLElement, draw: (r: THREE.WebGLRenderer, t: num
     renderer.setSize(w, h, false);
   };
   const ro = new ResizeObserver(size); ro.observe(host); size();
-  const io = new IntersectionObserver((e) => { visible = e[0].isIntersecting; }); io.observe(host);
+  const io = new IntersectionObserver((e) => { visible = e[e.length - 1].isIntersecting; }); io.observe(host);
   const start = performance.now();
   const loop = () => {
     raf = requestAnimationFrame(loop);

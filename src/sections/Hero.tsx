@@ -29,7 +29,7 @@ export default function Hero() {
           {[0, 1].map((k) => <span key={k}>Pure Kanjivaram · Banarasi brocade · Korvai temple borders · Handloom since 1968 · Free insured delivery across India ·&nbsp;</span>)}
         </div>
       </div>
-      <div className="absolute inset-x-4 bottom-20 flex flex-col gap-3 md:inset-x-[4vw] md:bottom-20 md:flex-row md:items-end md:justify-between">
+      <div className="absolute inset-x-4 bottom-[100px] flex flex-col gap-3 md:inset-x-[4vw] md:flex-row md:items-end md:justify-between">
         <div className="order-2 flex items-end justify-between gap-4 rounded-2xl border border-white/15 bg-black/35 p-4 backdrop-blur-xl md:order-1 md:w-[370px] md:p-5">
           <div key={s.id} className="min-w-0 animate-[fadein_.7s_ease]">
             <div className="eyebrow text-goldsoft">{s.weave.split(" · ")[0]}</div>

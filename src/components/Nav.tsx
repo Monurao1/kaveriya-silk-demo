@@ -20,7 +20,7 @@ export default function Nav() {
   }, []);
   const go = (to: string) => (e: React.MouseEvent) => { e.preventDefault(); lenis?.scrollTo(to); };
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 flex items-center justify-between px-5 py-4 transition-colors duration-500 md:px-[4vw] ${dark ? "text-ivory" : "text-ink"}`}>
+    <header className={`fixed inset-x-0 top-0 z-50 flex items-center justify-between border-b px-5 py-3 backdrop-blur-[14px] transition-colors duration-200 md:px-[4vw] ${dark ? "border-gold/25 bg-[#1a070b]/60 text-ivory" : "border-gold/40 bg-ivory/85 text-ink"}`}>
       <a href="#hero" onClick={go("#hero")} className="font-serif text-2xl font-semibold tracking-[0.2em] text-inherit no-underline">KAVERIYA</a>
       <nav className="hidden gap-9 text-[13px] font-semibold md:flex">
         {LINKS.map(([label, to]) => <a key={to} href={to} onClick={go(to)} className="text-inherit no-underline opacity-75 hover:opacity-100">{label}</a>)}
