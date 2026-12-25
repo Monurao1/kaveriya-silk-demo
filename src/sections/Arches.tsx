@@ -89,7 +89,7 @@ export default function Arches() {
   return (
     <section id="moods" ref={root} className="scene light moods">
       <svg width="0" height="0" aria-hidden><clipPath id="arch" clipPathUnits="objectBoundingBox"><path d={ARCH} /></clipPath></svg>
-      <Head eyebrow="The Kaveriya archive, since 1968" a="Six moods." b="Timeless drapes." sub="Six windows, six silks. Draw a curtain aside to see who is wearing it." />
+      <Head eyebrow="The Brandzivio archive" a="Six moods." b="Timeless drapes." sub="Six windows, six silks. Draw a curtain aside to see who is wearing it." />
       <div className="arches" ref={row} onScroll={onScroll} data-lenis-prevent-horizontal>
         {MOODS.map((m, i) => (
           <div key={m.id} className={`arch ${open === i ? "open" : ""}`} onPointerEnter={(e) => e.pointerType === "mouse" && touch(i)} onClick={() => touch(i)}

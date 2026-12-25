@@ -14,7 +14,7 @@ export default function BagDrawer() {
     return () => window.removeEventListener("keydown", esc);
   }, [open, setOpen]);
   const checkout = () => {
-    setOrder({ id: "KV-" + Math.floor(100000 + Math.random() * 900000), total, count });
+    setOrder({ id: "BZ-" + Math.floor(100000 + Math.random() * 900000), total, count });
     clear(); setOpen(false);
   };
   return (

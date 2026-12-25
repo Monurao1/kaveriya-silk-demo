@@ -5,8 +5,7 @@ export const img = (name: string) => `${A}${name}.webp`;
 export const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 export const NARROW = "(max-width: 800px), (max-aspect-ratio: 4/5)";
 export const narrow = () => matchMedia(NARROW).matches;
-export const BRAND = "KAVERIYA";
-export const YEAR = 1968;
+export const BRAND = "BRANDZIVIO";
 export type Who = keyof typeof women;
 export const WOMEN = women as Record<Who, { r: number; hx: number }>;
 

@@ -98,7 +98,7 @@ export default function Hero() {
   return (
     <section id="hero" className="scene hero" ref={box} {...swipe(step)}>
       <div ref={host} className="fill" />
-      <h1 className="sr">Silk woven for the divine. Kaveriya handloom silk house.</h1>
+      <h1 className="sr">Silk woven for the divine. Brandzivio demo silk store.</h1>
       <div className="hero-woman" style={{ ["--r" as string]: WOMEN.magenta.r }}>
         <img ref={oldW} src={img("w-magenta")} alt={`Woman wearing ${s.name}`} />
         <img ref={newW} src={img("w-magenta")} alt="" style={{ clipPath: "inset(0 100% 0 0)" }} />

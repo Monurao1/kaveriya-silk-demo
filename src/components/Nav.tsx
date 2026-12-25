@@ -38,7 +38,7 @@ export default function Nav({ hidden }: { hidden: boolean }) {
   return (
     <header className={`nav ${(down && !menu) || hidden ? "away" : ""}`}>
       <div className="nav-bar" ref={bar}>
-        <a href="#hero" onClick={go("hero")} aria-label="Kaveriya home" className="nav-logo"><Crest small /></a>
+        <a href="#hero" onClick={go("hero")} aria-label="Brandzivio home" className="nav-logo"><Crest small /></a>
         <nav ref={links} onMouseLeave={() => setHover(null)}>
           <b ref={pill} />
           {LINKS.map(([label, id]) => <a key={id} data-id={id} href={`#${id}`} onClick={go(id)} onMouseEnter={() => setHover(id)} className={(hover ?? now) === id ? "on" : ""}>{label}</a>)}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { gate } from "../lib/preload";
-import { BRAND, YEAR } from "../data";
+import { BRAND } from "../data";
 import Crest from "./Crest";
 
 /** a red thread stitches the crest, then a silk falls behind it and drops away from a finished first screen */
@@ -34,7 +34,7 @@ export default function Intro({ full, onDone }: { full: boolean; onDone: () => v
       </div>
       <div className="intro-mark">
         <Crest />
-        <div className="intro-year"><span>ESTD</span>{String(YEAR).split("").map((d, i) => <b key={i}><i style={{ ["--d" as string]: Number(d) + 10, animationDelay: `${1 + i * 0.12}s` }}>{"01234567890123456789".split("").map((n, k) => <u key={k}>{n}</u>)}</i></b>)}</div>
+        <div className="intro-year"><span>SILK HOUSE DEMO</span></div>
       </div>
       <button className="intro-skip" onClick={() => skip.current()}>Skip</button>
     </div>

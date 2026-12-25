@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BRAND, SILKS, YEAR } from "../data";
+import { BRAND, SILKS } from "../data";
 import { HangingSilk } from "../lib/hang";
 import { loadImg, onNear } from "../lib/cloth";
 import { goTo } from "../components/Nav";
@@ -51,7 +51,7 @@ export default function Footer() {
         </form>
         <nav><h4>Shop</h4>{link("forever", "All sarees")}{link("rail", "The rack")}{link("looks", "Full looks")}{link("loom", "Weave your own")}</nav>
         <nav><h4>Explore</h4>{link("moods", "Six moods")}{link("endless", "The muse")}{link("films", "Films")}{link("bridal", "Bridal")}</nav>
-        <p className="fine">{BRAND} · Handloom silk house since {YEAR} · Demo store<br />Crafted by Brandzivio · brandzivio.com</p>
+        <p className="fine">{BRAND} · Demo saree store, built to show what your website can be<br />@brandzivio · brandzivio.com</p>
       </div>
     </section>
   );
