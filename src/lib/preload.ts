@@ -8,7 +8,7 @@ const NAMES = [
   ..."magenta teal emerald crimson violet butta".split(" ").map((c) => `zari-${c}`),
 ];
 /* what the first screen needs: a visitor waits for these only, the rest follow behind the curtain */
-const FIRST = [...SILKS.filter((c) => ["magenta", "crimson", "mustard", "teal", "violet", "emerald"].includes(c)).map((c) => `saree-hero-${c}-cut`), ...NAMES.filter((n) => n.startsWith("zari-"))];
+const FIRST = ["saree-hero-magenta-cut", "zari-magenta", "zari-butta"];
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const cache: Record<string, Promise<unknown>> = {};
 const load = (n: string) => (cache[n] ??= new Promise((done) => { const i = new Image(); i.onload = i.onerror = done; i.src = img(n); }));
@@ -17,5 +17,5 @@ const load = (n: string) => (cache[n] ??= new Promise((done) => { const i = new 
 export function gate(everything: boolean) {
   const first = Promise.all([document.fonts.ready, ...FIRST.map(load)]);
   const all = first.then(() => Promise.all(NAMES.map(load)));
-  return Promise.all([Promise.race([everything ? all : first, wait(30000)]), wait(1100)]);
+  return Promise.all([Promise.race([everything ? all : first, wait(everything ? 30000 : 5000)]), wait(1100)]);
 }
